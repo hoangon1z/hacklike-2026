@@ -1,0 +1,9 @@
+/var/log/hacklike-backup.log {
+    daily
+    rotate 7
+    compress
+    missingok
+    notifempty
+    copytruncate
+    create 0600 root root
+}
