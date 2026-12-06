@@ -68,7 +68,7 @@ services:
     env_file: ${PRODUCTION_ENV_FILE:-.env.production}
     environment:
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      DATABASE_URL: ${EXTERNAL_DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public}
       REDIS_URL: redis://redis:6379
       NODE_ENV: production
       PORT: 4000
