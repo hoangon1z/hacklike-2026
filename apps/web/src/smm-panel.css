@@ -2481,3 +2481,6 @@
   animation: smm-pulse 1.5s ease-in-out infinite;
 }
 
+.smm-service-matches {position:absolute;inset:calc(100% + 5px) 0 auto;display:grid;max-height:50vh;overflow:auto;padding:6px;background:white;border:1px solid #d4dfda;border-radius:12px;box-shadow:0 8px 24px #16332c22}
+.smm-service-matches :is(a,span) {padding:9px 12px;color:#193f38;text-decoration:none}
+.smm-service-matches a:is(:hover,:focus-visible) {background:#e6f0e9}

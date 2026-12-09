@@ -1,17 +1,39 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, X, Home, BadgePercent, User, CreditCard, Bell, Headphones } from 'lucide-react';
+import './christmas-sidebar.css';
+import type { SessionUser } from '../../api';
 import { PlatformIcon } from '../../PlatformIcon';
+import { useSiteTheme } from '../../theme/SiteThemeContext';
+import { TetLantern3D } from '../theme/SeasonalVectors';
 
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
   serviceMenu?: Array<{ platform: string; groups: string[] }>;
-  user?: { displayName: string; email: string } | null;
+  user?: Pick<SessionUser, 'displayName' | 'email' | 'status'> | null;
   onLogoutClick?: () => void;
 }
 
+const SIDEBAR_STARS = [
+  { top: '7%', left: '14%', size: 3, delay: '0s' },
+  { top: '11%', left: '78%', size: 2.5, delay: '0.8s' },
+  { top: '16%', left: '42%', size: 2, delay: '1.4s' },
+  { top: '21%', left: '86%', size: 3.5, delay: '0.4s' },
+  { top: '27%', left: '22%', size: 2.2, delay: '1.9s' },
+  { top: '34%', left: '68%', size: 2.8, delay: '0.6s' },
+  { top: '42%', left: '12%', size: 2, delay: '1.1s' },
+  { top: '49%', left: '84%', size: 3, delay: '2.2s' },
+  { top: '57%', left: '34%', size: 2.4, delay: '0.3s' },
+  { top: '65%', left: '75%', size: 2.2, delay: '1.5s' },
+  { top: '73%', left: '18%', size: 3, delay: '0.9s' },
+  { top: '81%', left: '62%', size: 2.6, delay: '1.7s' },
+  { top: '87%', left: '88%', size: 2.2, delay: '0.5s' },
+  { top: '91%', left: '28%', size: 3.2, delay: '1.2s' },
+];
+
 export function AppSidebar({ open, onClose, serviceMenu = [] }: SidebarProps) {
+  const { ready, effectivePreset, effectiveAnimation } = useSiteTheme();
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const activePlatform = params.get('platform');
@@ -35,10 +57,34 @@ export function AppSidebar({ open, onClose, serviceMenu = [] }: SidebarProps) {
       <span>{label}</span>
     </NavLink>
   );
+  const showSky = ready && effectivePreset !== 'default';
+  const animateSky = showSky && effectiveAnimation !== 'off';
+  const christmas = ready && effectivePreset === 'noel';
   return <>
     <aside className={`smm-dark-sidebar ${open ? 'open' : ''}`}>
+      {showSky && effectivePreset === 'tet' && (
+        <div className="hl-sidebar-sky is-tet" aria-hidden="true">
+          {SIDEBAR_STARS.map((star, idx) => (
+            <span
+              key={idx}
+              className={`hl-sidebar-star ${animateSky ? 'is-twinkling' : ''}`}
+              style={{
+                top: star.top,
+                left: star.left,
+                width: `${star.size}px`,
+                height: `${star.size}px`,
+                animationDelay: star.delay,
+              }}
+            />
+          ))}
+          <TetLantern3D size={36} className="hl-sidebar-lantern" />
+        </div>
+      )}
       <div className="smm-sidebar-brand">
-        <NavLink to="/dashboard" className="smm-brand-link" onClick={onClose}><span className="smm-brand-text">HACKLIKE43</span></NavLink>
+        {christmas && <div className="noel-sidebar-trim" aria-hidden="true" />}
+        <NavLink to="/dashboard" className="smm-brand-link" onClick={onClose}>
+          <span className="smm-brand-text">HACKLIKE43</span>
+        </NavLink>
         <button type="button" className="smm-sidebar-mobile-close" onClick={onClose} aria-label="Đóng menu"><X size={18} /></button>
       </div>
       <nav className="smm-sidebar-nav">
@@ -59,7 +105,7 @@ export function AppSidebar({ open, onClose, serviceMenu = [] }: SidebarProps) {
           const key = `platform:${item.platform}`;
           const isExpanded = !!expanded[key];
           return <div className="smm-platform-group" key={item.platform}>
-            <button type="button" className={`smm-nav-parent-btn ${isExpanded ? 'expanded' : ''}`} aria-expanded={isExpanded} onClick={() => toggle(key)}>
+            <button type="button" className={`smm-nav-parent-btn ${isExpanded ? 'expanded' : ''} ${christmas && serviceRoute && activePlatform === item.platform ? 'active' : ''}`} aria-expanded={isExpanded} onClick={() => toggle(key)}>
               <div className="smm-parent-left"><PlatformIcon platform={item.platform} size={17} /><b>{item.platform}</b></div>
               <ChevronDown size={14} className={`smm-parent-chevron ${isExpanded ? 'open' : ''}`} />
             </button>
@@ -75,6 +121,7 @@ export function AppSidebar({ open, onClose, serviceMenu = [] }: SidebarProps) {
           </div>;
         })}
       </nav>
+      {christmas && <div className="noel-sidebar-landscape" aria-hidden="true" />}
     </aside>
     {open && <div className="smm-sidebar-backdrop" onClick={onClose} />}
   </>;

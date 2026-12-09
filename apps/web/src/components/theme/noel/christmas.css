@@ -1,0 +1,106 @@
+@font-face {
+  font-family: 'Dancing Script';
+  src: url('/themes/noel-2027/dancing-script-latin-600-normal.woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Dancing Script';
+  src: url('/themes/noel-2027/dancing-script-vietnamese-600-normal.woff2');
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+}
+.christmas-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  container-type: inline-size;
+  min-height: clamp(300px,20vw,400px);
+  margin-bottom: 20px;
+  border: 2px solid #fffae6;
+  border-radius: 24px;
+  background: #082c32 url('/themes/noel-2027/winter-night.webp') center / 100% 100% no-repeat;
+  box-shadow: 0 6px 20px #062e313b;
+}
+.christmas-sky {position:absolute; inset:0; pointer-events:none}
+.christmas-sky::before {content:'';position:absolute;inset:0 auto auto 0;width:19%;height:27%;background:url('/themes/noel-2027/garland.webp') top left / 100% 100% no-repeat}
+.christmas-flight {position:absolute;left:38%;top:6%;width:min(15%,210px)}
+.christmas-flight img {display:block;width:100%;height:auto}
+@media (prefers-reduced-motion:no-preference) {
+  .christmas-flight.moving {animation: noel-glide 12s ease-in-out infinite alternate}
+}
+@keyframes noel-glide {to {transform:translate(12%,-4%)}}
+.christmas-message {position:relative;padding:72px 4% 42px 7%}
+.christmas-message h2 {margin:0;color:#fff5e1;font:italic 700 clamp(38px,4.4cqw,68px)/1.12 Georgia,serif}
+.christmas-message em {font:600 1em/1.1 'Dancing Script',cursive;color:#ffdf92;text-shadow:0 0 12px #f69e3c}
+.christmas-message p {max-width:49ch;color:white;font-size:17px;line-height:1.5;margin:12px 0 22px}
+.christmas-actions {display:flex;flex-wrap:wrap;gap:14px}
+.christmas-actions a {display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:10px 23px;border:1px solid #f3bd83;border-radius:17px;color:white;background:linear-gradient(#cc342e,#910510);font-weight:700;text-decoration:none;box-shadow:0 3px 8px #061f2580}
+.christmas-actions a + a {background:#143b40df;border-color:#f4e7d1}
+.christmas-actions a:hover {filter:brightness(1.12)}
+html[data-theme=noel] .customer-shell:has(.home-dashboard) {background:linear-gradient(#19433e,#d6ded4 75%)}
+html[data-theme=noel] .smm-top-header {height:72px;background:#092f2c;color:white;border-color:#588078}
+html[data-theme=noel] .smm-top-header :is(.smm-header-icon-btn,.smm-header-username,.smm-crumb-home,.smm-crumb-current,.smm-lang-text,.smm-mobile-menu-btn) {color:white}
+html[data-theme=noel] .smm-crumb-home.active {background:#ffffff29;padding:10px 16px;border-radius:10px}
+html[data-theme=noel] .smm-search-input {background:#ffffff0c;border-color:#8da29c;color:white;border-radius:20px}
+html[data-theme=noel] .smm-search-input::placeholder {color:#dae7e4}
+html[data-theme=noel] .home-dashboard :is(.smm-dash-account-card,.smm-dash-post-card,.smm-dash-card) {position:relative;background-color:#fffdfa;border:2px solid white;border-radius:24px;box-shadow:0 5px 18px #15372e29}
+html[data-theme=noel] .smm-dash-account-card::after,html[data-theme=noel] .smm-dash-account-card::before {display:none}
+html[data-theme=noel] .smm-dash-account-top {background:linear-gradient(110deg,#fff4ea,#f1e7eb 70%,#e3eced);min-height:140px;padding-right:24%}
+.noel-account-scene {position:absolute;inset:4px 1% 0 auto;width:24%;pointer-events:none;background:url('/themes/noel-2027/reindeer-animated.svg') left bottom / 55% auto no-repeat,url('/themes/noel-2027/gifts.webp') right bottom / contain no-repeat}
+html[data-theme=noel] .smm-dash-avatar {position:relative;border-radius:50%;background:#fff0ce;color:#791521;width:90px;height:90px}
+html[data-theme=noel] .smm-dash-avatar::after {content:'';position:absolute;right:-8%;top:-22%;width:82%;height:55%;background:url('/themes/noel-2027/hat.webp') center / contain no-repeat;pointer-events:none}
+html[data-theme=noel] .smm-dash-metrics {padding:16px;gap:12px;background:#fffdfb}
+html[data-theme=noel] .smm-dash-metric {padding:16px 10px;border-radius:16px;background:#edf4e6}
+html[data-theme=noel] .smm-dash-metric:nth-child(2) {background:#faeaeb}
+html[data-theme=noel] .smm-dash-metric:nth-child(3) {background:#e5f3ed}
+html[data-theme=noel] .home-dashboard .smm-dash-post-card {background:#fffdfb url('/themes/noel-2027/garland.webp') right bottom / 100px auto no-repeat;padding-bottom:28px}
+html[data-theme=noel] .smm-dash-post-item {padding-right:65px}
+html[data-theme=noel] .smm-dash-right > :first-child {padding-top:32px;background:#fcfaf7}
+html[data-theme=noel] .smm-dash-right > :first-child::before {content:'';position:absolute;inset:-3px -2px auto;height:24px;background:url('/themes/noel-2027/snow-cap.svg') top / 100% 100% no-repeat;pointer-events:none}
+html[data-theme=noel] .smm-dash-activity-row {display:grid;grid-template-columns:auto 1fr auto;min-height:60px}
+html[data-theme=noel] .smm-dash-activity-date {color:#971d22}
+@media(min-width:1001px) {
+  html[data-theme=noel] .smm-dash-container {grid-template-columns:minmax(0,69fr) minmax(0,31fr);align-items:stretch}
+  html[data-theme=noel] .smm-dash-right {display:contents}
+  html[data-theme=noel] .smm-dash-right > :first-child {grid-column:2;grid-row:1}
+}
+@media(max-width:700px) {
+  .christmas-banner {background-size: auto 100%;background-position:68% center}
+  .christmas-message {background:linear-gradient(90deg,#062831ec,#06283188);padding:72px 18px 24px}
+  .christmas-message h2 em {display:block}
+  .christmas-actions {gap:9px}
+  .christmas-actions a {padding:9px 13px}
+  .christmas-flight {width:28%;left:40%;z-index:1}
+  html[data-theme=noel] .smm-top-header {height:60px}
+  html[data-theme=noel] .smm-dash-account-top {padding:24px 16px}
+  .noel-account-scene {display:none}
+  html[data-theme=noel] .smm-dash-avatar {width:60px;height:60px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .noel-account-scene {background-image:url('/themes/noel-2027/gifts.webp');background-position:right bottom;background-size:contain}
+}
+html[data-theme=noel] .customer-shell:has(.home-dashboard) > main {background:linear-gradient(164deg,#34594f,#d9e1d8 75%)}
+html[data-theme=noel] .smm-dash-btn-center {position:absolute;right:18px;top:30px;margin:0}
+html[data-theme=noel] .smm-dash-all-activity-btn {color:#9d1c23;background:transparent;padding:4px;font-size:13px}
+html[data-theme=noel] .smm-dash-activity-list {max-height:350px}
+html[data-theme=noel] .smm-dash-activity-row {align-items:center;font-size:15px}
+html[data-theme=noel] .smm-dash-card-title {font-size:19px}
+html[data-theme=noel] .home-dashboard .smm-dash-post-card {padding:18px 22px}
+html[data-theme=noel] .smm-dash-post-item:only-child {margin:0;padding-top:0;padding-bottom:0}
+html[data-theme=noel] .smm-dash-post-title {font-size:21px}
+html[data-theme=noel] .smm-dash-username {font-size:24px}
+html[data-theme=noel] .smm-dash-metric-value {font-size:clamp(16px,1.35vw,24px)}
+html[data-theme=noel] .smm-top-header :is(.smm-header-user-btn,.smm-header-icon-btn,.smm-lang-selector):hover {background:#ffffff21}
+@media(max-width:650px) {
+  html[data-theme=noel] .smm-top-header {padding:0 10px;gap:6px}
+  html[data-theme=noel] .smm-breadcrumb :is(.smm-crumb-sep,.smm-crumb-current),html[data-theme=noel] .smm-top-header :is(.smm-lang-text,.smm-lang-arrow,.smm-header-username) {display:none}
+  html[data-theme=noel] .smm-header-right {gap:2px}
+  html[data-theme=noel] .smm-crumb-home {white-space:nowrap}
+  html[data-theme=noel] .smm-dash-username {font-size:20px}
+  .christmas-sky {z-index:1}
+  .christmas-sky::before {width:25%;height:14%}
+}

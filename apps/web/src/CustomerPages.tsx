@@ -5,6 +5,13 @@ import { FormEvent, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { api, ApiError, SessionUser } from './api';
 import './customer-design.css';
+import { SeasonalDashboardBanner } from './components/theme/SeasonalBanner';
+import { useSiteTheme } from './theme/SiteThemeContext';
+import {
+  TetBlossom3D,
+  TetEnvelopeAndCoins3D,
+  TetLantern3D,
+} from './components/theme/SeasonalVectors';
 import { ArrowDownLeft, ArrowUpRight, Bell, BookOpen, Calendar, Check, CheckCircle2, ChevronRight, CircleDollarSign, ClipboardList, Clock, CreditCard, Eye, EyeOff, Headphones, Lock, Mail, Megaphone, Plus, Send, Settings2, ShieldAlert, ShieldCheck, Sparkles, Tag, TrendingUp, UserRound, Wallet } from 'lucide-react';
 
 type Post={id:string;title:string;content:string;kind:string;published:boolean;createdAt:string};
@@ -54,6 +61,7 @@ function NotificationIcon({ item }: { item: Notification }) {
   return <span className={`event-icon ${complete || item.id.startsWith('wallet:') ? 'green' : item.status ? 'blue' : 'orange'}`}><Icon size={18}/></span>;
 }
 export function DashboardHome() {
+  const { ready, effectivePreset } = useSiteTheme();
   const [data, setData] = useState<Summary | null>(null);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -114,6 +122,7 @@ export function DashboardHome() {
             <div className="smm-dash-left">
               <div className="smm-dash-account-card">
                 <div className="smm-dash-account-top">
+              {ready && effectivePreset === 'noel' && <span className="noel-account-scene" aria-hidden="true" />}
                   <div className="smm-dash-skeleton-avatar" />
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
                     <div className="smm-skeleton-line tall" style={{ width: 180 }} />
@@ -155,6 +164,7 @@ export function DashboardHome() {
 
   return (
     <div className="page customer-page home-dashboard">
+      <SeasonalDashboardBanner />
       {error && (
         <div className="form-error" role="alert">
           {error}
@@ -169,7 +179,14 @@ export function DashboardHome() {
         <div className="smm-dash-left">
           {/* Top Account Overview Card */}
           <section className="smm-dash-account-card">
+            {ready && effectivePreset === 'tet' && (
+              <div className="hl-dash-card-ornament" aria-hidden="true">
+                <TetLantern3D size={42} className="hl-card-ornament-a" />
+                <TetBlossom3D size={62} variant="dao" className="hl-card-ornament-b" />
+              </div>
+            )}
             <div className="smm-dash-account-top">
+              {ready && effectivePreset === 'noel' && <span className="noel-account-scene" aria-hidden="true" />}
               <div className="smm-dash-avatar" aria-hidden="true">
                 {initials}
               </div>
@@ -232,6 +249,11 @@ export function DashboardHome() {
 
           {/* Main Announcement / Admin Post Card */}
           <section className="smm-dash-post-card">
+            {ready && effectivePreset === 'tet' && (
+              <div className="hl-post-corner-badge" aria-hidden="true">
+                <TetEnvelopeAndCoins3D size={38} />
+              </div>
+            )}
             {data.posts.length > 0 ? (
               data.posts.map(post => (
                 <article className="smm-dash-post-item" key={post.id}>
@@ -293,6 +315,7 @@ export function DashboardHome() {
                           ? `${n.title} - ${statuses[n.status] ?? 'Đang xử lý'}`
                           : n.content.replace(/ VND\b/g, ' ₫')}
                       </span>
+                      {effectivePreset === 'noel' && <NotificationIcon item={n} />}
                     </NavLink>
                   );
                 })}
@@ -305,7 +328,7 @@ export function DashboardHome() {
             )}
             <div className="smm-dash-btn-center">
               <NavLink to="/notifications" className="smm-dash-all-activity-btn">
-                Xem tất cả thông báo
+                {effectivePreset === 'noel' ? 'Xem tất cả →' : 'Xem tất cả thông báo'}
               </NavLink>
             </div>
           </section>

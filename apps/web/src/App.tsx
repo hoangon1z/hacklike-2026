@@ -13,6 +13,20 @@ import { NoticeCard } from './components/smm/NoticeCard';
 import { FloatContactWidget } from './components/smm/FloatContactWidget';
 import { OrderHistoryTab } from './components/smm/OrderHistoryTab';
 import './smm-panel.css';
+import { SeasonalEffectsOverlay } from './components/theme/SeasonalEffects';
+import {
+  ChristmasTree3D,
+  Reindeer3D,
+  Snowflake3D,
+  TetBlossom3D,
+  TetEnvelopeAndCoins3D,
+  TetLantern3D,
+} from './components/theme/SeasonalVectors';
+import { notifySiteThemeUpdated, useSiteTheme } from './theme/SiteThemeContext';
+import {
+  SiteThemeAnimationLevel,
+  SiteThemePreset,
+} from './theme/siteTheme';
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { AdminFinanceOverview } from './AdminFinanceOverview';
 import { AdminProviderBalance } from './AdminProviderBalance';
@@ -173,6 +187,7 @@ function Shell({
   user: SessionUser;
   onLogout: () => void | Promise<void>;
 }) {
+  const { effectivePreset } = useSiteTheme();
   const [open, setOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [currentUser, setCurrentUser] = useState<SessionUser>(user);
@@ -275,6 +290,7 @@ function Shell({
 
   return (
     <div className={admin ? "shell admin-shell" : "shell customer-shell"}>
+      {!admin && effectivePreset !== 'noel' && <SeasonalEffectsOverlay />}
       {!admin && (
         <AppSidebar
           open={open}
@@ -445,6 +461,7 @@ function Shell({
         </header>
         ) : (
           <TopNavbar
+            serviceMenu={serviceMenu}
             breadcrumbPlatform={location.pathname === '/order' ? (requestedPlatform || 'Facebook') : ''}
             breadcrumbGroup={
               location.pathname === '/dashboard' ? 'Tổng quan' :
@@ -3315,14 +3332,24 @@ type AdminSettings = {
   depositPromotionEnabled:boolean;
   depositPromotionDays:number;
   depositPromotionPercent:number;
+  themePreset: SiteThemePreset;
+  themeYear: number;
+  themeGreeting: string;
+  themeBadgeText: string;
+  themeAnimationLevel: SiteThemeAnimationLevel;
+  themeAllowUserSwitch: boolean;
   readiness: { bankingCredentials: boolean; usdtWallet: boolean };
 };
 function SettingsPage() {
   const [data, setData] = useState<AdminSettings | null>(null);
+  const [yearDraft, setYearDraft] = useState("2026");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    api<AdminSettings>("/admin/settings").then(setData);
+    api<AdminSettings>("/admin/settings").then((loaded) => {
+      setData(loaded);
+      setYearDraft(String(loaded.themeYear ?? 2026));
+    });
   }, []);
   const set = <K extends keyof AdminSettings>(
     key: K,
@@ -3333,14 +3360,20 @@ function SettingsPage() {
     setBusy(true);
     setMessage("");
     try {
-      const { readiness, ...payload } = data;
+      const parsedYear = Number(yearDraft);
+      const validYear =
+        Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2099
+          ? parsedYear
+          : data.themeYear;
+      const { readiness, ...payload } = { ...data, themeYear: validYear };
       void readiness;
-      setData(
-        await api<AdminSettings>("/admin/settings", {
-          method: "PUT",
-          body: JSON.stringify(payload),
-        }),
-      );
+      const updated = await api<AdminSettings>("/admin/settings", {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+      setData(updated);
+      setYearDraft(String(updated.themeYear ?? 2026));
+      notifySiteThemeUpdated();
       setMessage("Đã lưu cấu hình.");
     } catch (e) {
       setMessage(errorText(e instanceof ApiError ? e.code : "INTERNAL_ERROR"));
@@ -3472,6 +3505,124 @@ function SettingsPage() {
             value={data.usdtBep20Enabled}
             onChange={(v) => set("usdtBep20Enabled", v)}
           />
+        </section>
+        <section className="card form-card theme-settings-card">
+          <h2>Giao diện & Sự kiện theo mùa (3D Vector)</h2>
+          <div className="theme-preset-grid" role="radiogroup" aria-label="Chọn giao diện mặc định">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={data.themePreset === "default"}
+              className={`theme-preset-tile is-default ${data.themePreset === "default" ? "active" : ""}`}
+              onClick={() => set("themePreset", "default")}
+            >
+              <div className="theme-preset-preview is-default">
+                <img src="/landing-hero-blue-3d.png" alt="" width="56" height="56" />
+              </div>
+              <b>Mặc định (Xanh dương)</b>
+              <small>Giữ nguyên giao diện hiện đại nguyên bản của Hacklike43.</small>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={data.themePreset === "noel"}
+              className={`theme-preset-tile is-noel ${data.themePreset === "noel" ? "active" : ""}`}
+              onClick={() => set("themePreset", "noel")}
+            >
+              <div className="theme-preset-preview is-noel">
+                <ChristmasTree3D size={52} />
+                <Reindeer3D size={48} />
+                <Snowflake3D size={32} />
+              </div>
+              <b>Giáng Sinh (Noel 3D)</b>
+              <small>Tuyết & bông tuyết rơi, cây thông Noel, tuần lộc, đèn nháy ấm áp.</small>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={data.themePreset === "tet"}
+              className={`theme-preset-tile is-tet ${data.themePreset === "tet" ? "active" : ""}`}
+              onClick={() => set("themePreset", "tet")}
+            >
+              <div className="theme-preset-preview is-tet">
+                <TetLantern3D size={48} />
+                <TetEnvelopeAndCoins3D size={50} />
+                <TetBlossom3D size={48} variant="mai" />
+              </div>
+              <b>Tết Nguyên Đán ({data.themeYear})</b>
+              <small>Hoa mai & đào rơi, pháo hoa nhẹ, lồng đèn, lì xì 3D & số năm tùy chỉnh.</small>
+            </button>
+          </div>
+          <div className="theme-fields-row">
+            <div className="theme-field-col">
+              <label htmlFor="site-theme-year">Năm hiển thị (Tết / Noel)</label>
+              <input
+                id="site-theme-year"
+                className="input"
+                type="number"
+                min="2020"
+                max="2099"
+                step="1"
+                value={yearDraft}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setYearDraft(raw);
+                  const n = Number(raw);
+                  if (Number.isInteger(n) && n >= 2020 && n <= 2099) {
+                    set("themeYear", n);
+                  }
+                }}
+                onBlur={() => {
+                  const n = Number(yearDraft);
+                  const clamped = Number.isFinite(n)
+                    ? Math.min(2099, Math.max(2020, Math.trunc(n)))
+                    : 2026;
+                  set("themeYear", clamped);
+                  setYearDraft(String(clamped));
+                }}
+              />
+            </div>
+            <div className="theme-field-col">
+              <label htmlFor="site-theme-badge">Huy hiệu ngắn (tùy chọn)</label>
+              <input
+                id="site-theme-badge"
+                className="input"
+                maxLength={48}
+                value={data.themeBadgeText}
+                onChange={(e) => set("themeBadgeText", e.target.value)}
+                placeholder={data.themePreset === "noel" ? `Noel ${data.themeYear}` : `Tết ${data.themeYear}`}
+              />
+            </div>
+            <div className="theme-field-col">
+              <label htmlFor="site-theme-anim">Mức độ hiệu ứng rơi</label>
+              <select
+                id="site-theme-anim"
+                className="input"
+                value={data.themeAnimationLevel}
+                onChange={(e) => set("themeAnimationLevel", e.target.value as SiteThemeAnimationLevel)}
+              >
+                <option value="rich">Đầy đủ (Tuyết / Hoa & Pháo hoa)</option>
+                <option value="light">Nhẹ nhàng (Tiết kiệm pin)</option>
+                <option value="off">Tắt hiệu ứng chuyển động</option>
+              </select>
+            </div>
+          </div>
+          <label htmlFor="site-theme-greeting">Lời chúc / Tiêu đề nổi bật (tùy chọn)</label>
+          <input
+            id="site-theme-greeting"
+            className="input"
+            maxLength={120}
+            value={data.themeGreeting}
+            onChange={(e) => set("themeGreeting", e.target.value)}
+            placeholder={
+              data.themePreset === "noel"
+                ? `Giáng Sinh An Lành ${data.themeYear}`
+                : `Chúc Mừng Năm Mới ${data.themeYear} · An Khang Thịnh Vượng`
+            }
+          />
+          <small>
+            Số năm có thể đổi tự do (VD: 2026, 2027, 2028…) và sẽ tự cập nhật trên huy hiệu 3D, trang chủ, đăng nhập và dashboard khách hàng. Để trống huy hiệu hoặc lời chúc để dùng mẫu mặc định theo chủ đề.
+          </small>
         </section>
       </div>
     </div>

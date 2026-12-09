@@ -4,6 +4,7 @@ import { Search, Settings, Bell, ChevronDown, Menu, User, Wallet, ClipboardList,
 import { formatVND } from '../../utils/formatVND';
 
 interface TopNavbarProps {
+  serviceMenu: Array<{ platform: string; groups: string[] }>;
   breadcrumbPlatform?: string;
   breadcrumbGroup?: string;
   user: {
@@ -17,6 +18,7 @@ interface TopNavbarProps {
 }
 
 export function TopNavbar({
+  serviceMenu,
   breadcrumbPlatform = '',
   breadcrumbGroup = '',
   user,
@@ -26,6 +28,23 @@ export function TopNavbar({
 }: TopNavbarProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const term = query.trim().toLocaleLowerCase('vi');
+  const results = term ? serviceMenu.flatMap(({ platform, groups }) =>
+    groups.filter(group => (platform + ' ' + group).toLocaleLowerCase('vi').includes(term))
+      .map(group => ({ platform, group }))).slice(0, 10) : [];
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
 
   const username = user?.displayName ?? 'Thành viên';
   const email = user?.email ?? '';
@@ -98,14 +117,31 @@ export function TopNavbar({
       </div>
 
       {/* Center/Left: Search Bar */}
-      <div className="smm-header-search">
+      <div className="smm-header-search" onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setQuery('');
+      }} onKeyDown={event => {
+        if (event.key === 'Escape') setQuery('');
+        if (event.key === 'Enter' && event.target === searchRef.current) {
+          event.currentTarget.querySelector<HTMLAnchorElement>('a')?.click();
+        }
+      }}>
         <Search size={16} className="smm-search-icon" />
         <input
           type="text"
-          placeholder="Tìm dịch vụ seeding"
+          ref={searchRef}
+          aria-label="Tìm dịch vụ seeding"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          placeholder="Tìm dịch vụ seeding..."
           className="smm-search-input"
         />
         <span className="smm-search-shortcut">Ctrl K</span>
+        {term && <div className="smm-service-matches">
+          {results.length ? results.map(({ platform, group }) => (
+            <NavLink key={platform + '/' + group} to={'/order?' + new URLSearchParams({ platform, group })}
+              onClick={() => setQuery('')}>{platform} · {group}</NavLink>
+          )) : <span>Không tìm thấy dịch vụ</span>}
+        </div>}
       </div>
 
       {/* Right: Actions */}
