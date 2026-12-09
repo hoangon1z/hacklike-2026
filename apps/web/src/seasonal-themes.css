@@ -1,0 +1,2197 @@
+/* ==========================================================================
+   SEASONAL THEME ENGINE (NOEL & TET) + 3D VECTOR DECORATIONS
+   Default theme remains untouched unless html[data-theme="noel"|"tet"] is set.
+   ========================================================================== */
+
+/* Canvas particle overlay & Noel garland */
+.hl-seasonal-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 45;
+}
+
+.hl-noel-garland {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 46;
+  padding: 0 18px;
+  overflow: hidden;
+}
+
+.hl-noel-garland::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: -10px;
+  right: -10px;
+  height: 2px;
+  background: linear-gradient(90deg, #166534, #15803d, #166534);
+  opacity: 0.45;
+}
+
+.hl-garland-bulb {
+  position: relative;
+  width: 8px;
+  height: 11px;
+  margin-top: 3px;
+  border-radius: 50% 50% 60% 60%;
+  animation: hl-bulb-glow 2.4s ease-in-out infinite;
+}
+
+.hl-garland-bulb::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: #334155;
+}
+
+.hl-garland-bulb.b-0 {
+  background: #ef4444;
+  box-shadow: 0 2px 10px rgba(239, 68, 68, 0.75);
+}
+
+.hl-garland-bulb.b-1 {
+  background: #facc15;
+  box-shadow: 0 2px 10px rgba(250, 204, 21, 0.8);
+}
+
+.hl-garland-bulb.b-2 {
+  background: #22c55e;
+  box-shadow: 0 2px 10px rgba(34, 197, 94, 0.75);
+}
+
+.hl-garland-bulb.b-3 {
+  background: #38bdf8;
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.75);
+}
+
+@keyframes hl-bulb-glow {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* Brand Logo 3D Seasonal Badge (Santa Hat / Lantern corner) */
+.brand-logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.brand-hat-badge {
+  position: absolute;
+  top: -12px;
+  right: -10px;
+  transform: rotate(16deg);
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.18));
+  z-index: 2;
+}
+
+/* 3D Year Medallion */
+.hl-year-medallion {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 4px 12px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+}
+
+.hl-year-medallion.is-noel {
+  background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+  color: #ffffff;
+  border: 1px solid #fecaca;
+}
+
+.hl-year-medallion.is-tet {
+  background: linear-gradient(135deg, #dc2626 0%, #991b1b 58%, #b45309 100%);
+  color: #fef08a;
+  border: 1px solid #fde047;
+}
+
+.hl-year-medallion-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hl-coin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 32%, #fef9c3, #facc15 58%, #b45309 100%);
+  border: 1.5px solid #fef08a;
+  box-shadow: 0 1px 4px rgba(180, 83, 9, 0.45);
+  position: relative;
+}
+
+.hl-coin-dot::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: #b91c1c;
+  border-radius: 1px;
+}
+
+/* Theme Switcher Control */
+.hl-theme-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.hl-theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.hl-theme-trigger:hover,
+.hl-theme-trigger.is-open {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.hl-theme-trigger.is-noel {
+  background: linear-gradient(135deg, #fef2f2, #f0fdf4);
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.hl-theme-trigger.is-tet {
+  background: linear-gradient(135deg, #fef2f2, #fefce8);
+  border-color: #fde68a;
+  color: #b91c1c;
+}
+
+.hl-theme-switcher.is-compact .hl-theme-trigger {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.hl-theme-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 272px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+  padding: 10px;
+  z-index: 1100;
+  animation: hl-popover-in 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes hl-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hl-theme-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  padding: 4px 6px 8px;
+}
+
+.hl-theme-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hl-theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hl-theme-option:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.hl-theme-option.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.hl-theme-option.is-noel.active {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.hl-theme-option.is-tet.active {
+  border-color: #d97706;
+  background: #fffbeb;
+}
+
+.hl-theme-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.hl-theme-option.is-default .hl-theme-swatch {
+  background: linear-gradient(135deg, #246bce, #60a5fa);
+}
+
+.hl-theme-option.is-noel .hl-theme-swatch {
+  background: linear-gradient(135deg, #dc2626 0%, #15803d 100%);
+}
+
+.hl-theme-option.is-tet .hl-theme-swatch {
+  background: linear-gradient(135deg, #dc2626 0%, #facc15 100%);
+}
+
+.hl-theme-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.hl-theme-option-copy b {
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.hl-theme-option-copy small {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.hl-theme-check {
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.hl-theme-option.is-noel .hl-theme-check {
+  color: #dc2626;
+}
+
+.hl-theme-option.is-tet .hl-theme-check {
+  color: #d97706;
+}
+
+.hl-theme-reset-btn {
+  margin-top: 2px;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 6px;
+  border-radius: 7px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hl-theme-reset-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.hl-theme-anim-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.hl-theme-anim-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.hl-theme-anim-toggle.on {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+/* Glow animations for vector tree lights & Rudolph nose */
+.hl-tree-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hl-tree-twinkle 1.8s ease-in-out infinite;
+}
+
+.hl-tree-bulb.b-2 {
+  animation-delay: 0.6s;
+}
+
+.hl-tree-bulb.b-3 {
+  animation-delay: 1.2s;
+}
+
+@keyframes hl-tree-twinkle {
+  0%, 100% {
+    opacity: 0.78;
+    filter: brightness(1);
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.45) drop-shadow(0 0 6px rgba(254, 240, 138, 0.9));
+    transform: scale(1.12);
+  }
+}
+
+.hl-rudolph-nose {
+  animation: hl-nose-glow 1.4s ease-in-out infinite;
+}
+
+@keyframes hl-nose-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.7));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(248, 113, 113, 1));
+  }
+}
+
+.hl-led-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hl-led-twinkle 2.1s ease-in-out infinite;
+}
+
+@keyframes hl-led-twinkle {
+  0%, 100% {
+    opacity: 0.68;
+    filter: brightness(0.95);
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.38) drop-shadow(0 0 6px rgba(254, 249, 195, 0.85));
+    transform: scale(1.1);
+  }
+}
+
+@keyframes hl-lamp-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.34));
+    transform: translateY(0);
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(254, 240, 138, 0.72));
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes hl-bauble-sway {
+  0%, 100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+/* Dashboard Festive 3D Showcase Hero (Starry Night + Illuminated 3D Vectors) */
+.hl-seasonal-showcase {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 32px 30px 28px;
+  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(290px, 0.95fr);
+  align-items: center;
+  gap: 24px;
+  min-height: 292px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16);
+}
+
+.hl-seasonal-showcase.is-noel {
+  padding-top: 52px;
+  background:
+    radial-gradient(circle at 76% 42%, rgba(56, 189, 248, 0.24), transparent 52%),
+    radial-gradient(circle at 18% 85%, rgba(220, 38, 38, 0.22), transparent 48%),
+    linear-gradient(132deg, #071426 0%, #0b263b 52%, #0d3228 100%);
+  border: 1px solid rgba(224, 242, 254, 0.45);
+  color: #ffffff;
+}
+
+.hl-hero-noel-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.hl-hero-garland-bar {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.hl-hero-garland-svg {
+  width: 50%;
+  height: auto;
+  max-height: 58px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 10px rgba(2, 6, 23, 0.34));
+}
+
+.hl-hero-bauble {
+  position: absolute;
+  transform-origin: top center;
+  animation: hl-bauble-sway 3.8s ease-in-out infinite;
+  filter: drop-shadow(0 6px 12px rgba(2, 6, 23, 0.32));
+}
+
+.hl-hero-bauble.b-red {
+  top: 16px;
+  left: 33%;
+}
+
+.hl-hero-bauble.b-gold {
+  top: 14px;
+  left: 53%;
+  animation-delay: 0.7s;
+}
+
+.hl-hero-bauble.b-blue {
+  top: 16px;
+  right: 11%;
+  animation-delay: 1.3s;
+}
+
+.hl-hero-lamp {
+  position: absolute;
+  animation: hl-lamp-glow 3.2s ease-in-out infinite;
+}
+
+.hl-hero-lamp.tl {
+  top: 16px;
+  left: 72px;
+}
+
+.hl-hero-lamp.tr {
+  top: 16px;
+  right: 68px;
+  animation-delay: 1.1s;
+}
+
+.hl-hero-foliage {
+  position: absolute;
+  filter: drop-shadow(0 6px 14px rgba(2, 6, 23, 0.34));
+}
+
+.hl-hero-foliage.tl {
+  top: -6px;
+  left: -6px;
+}
+
+.hl-hero-foliage.tr {
+  top: -6px;
+  right: -6px;
+}
+
+.hl-hero-foliage.bl {
+  bottom: -14px;
+  left: -12px;
+  opacity: 0.74;
+}
+
+.hl-hero-foliage.br {
+  bottom: -14px;
+  right: -12px;
+  opacity: 0.74;
+}
+
+.hl-hero-pinecone {
+  position: absolute;
+  filter: drop-shadow(0 4px 10px rgba(2, 6, 23, 0.32));
+}
+
+.hl-hero-pinecone.tl {
+  top: 26px;
+  left: 38px;
+  transform: rotate(12deg);
+}
+
+.hl-hero-pinecone.tr {
+  top: 26px;
+  right: 38px;
+  transform: rotate(-12deg);
+}
+
+.hl-hero-pinecone.bl {
+  bottom: 6px;
+  left: 32px;
+  transform: rotate(-14deg);
+  opacity: 0.84;
+}
+
+.hl-hero-pinecone.br {
+  bottom: 6px;
+  right: 32px;
+  transform: rotate(14deg);
+  opacity: 0.84;
+}
+
+.hl-seasonal-showcase.is-tet {
+  background:
+    radial-gradient(circle at 78% 40%, rgba(250, 204, 21, 0.25), transparent 52%),
+    radial-gradient(circle at 22% 85%, rgba(239, 68, 68, 0.3), transparent 50%),
+    linear-gradient(132deg, #3c0814 0%, #640d21 52%, #4a1410 100%);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  color: #ffffff;
+}
+
+/* Settled Snow Drift Cap on Boxes/Cards */
+.hl-box-snowcap-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 22px;
+  pointer-events: none;
+  z-index: 4;
+  display: block;
+}
+
+.hl-snow-drift-svg {
+  display: block;
+}
+
+html[data-theme="noel"] .smm-dash-card {
+  position: relative;
+  overflow: hidden;
+  padding-top: 26px;
+  border-color: #dbeafe;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.9),
+    0 6px 18px rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme="noel"] .smm-dash-post-card {
+  position: relative;
+  overflow: hidden;
+  padding-top: 30px;
+  border-color: #dbeafe;
+}
+
+html[data-theme="noel"] .smm-dash-account-card {
+  border-color: #dbeafe;
+}
+
+html[data-theme="noel"] .smm-dash-account-top {
+  padding-top: 32px;
+}
+
+/* Settled Snow Ledge via inline SVG pattern on Order/Deposit/Summary Boxes */
+html[data-theme="noel"] .smm-card,
+html[data-theme="noel"] .smm-summary-card,
+html[data-theme="noel"] .smm-main-container,
+html[data-theme="noel"] .profile-card,
+html[data-theme="noel"] .profile-sidebar-card {
+  border-top: 2px solid #e0f2fe;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 20' preserveAspectRatio='none'%3E%3Cpath d='M0 6 C28 13 52 3 84 9 C116 15 142 4 172 10 C206 16 238 4 270 10 C292 14 308 7 320 9 L320 0 L0 0 Z' fill='%23ffffff'/%3E%3Cpath d='M0 7 C28 14 52 4 84 10 C116 16 142 5 172 11 C206 17 238 5 270 11 C292 15 308 8 320 10 L320 8 C308 6 292 13 270 9 C238 3 206 15 172 9 C142 3 116 14 84 8 C52 2 28 12 0 5 Z' fill='%23dbeafe' opacity='0.75'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: top center;
+  background-size: 320px 18px;
+}
+
+.hl-showcase-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hl-sky-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(254, 240, 138, 0.85);
+}
+
+.hl-sky-star.is-twinkling {
+  animation: hl-star-twinkle 2.8s ease-in-out infinite;
+}
+
+@keyframes hl-star-twinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+.hl-sleigh-track {
+  position: absolute;
+  top: 12px;
+  left: 6%;
+  opacity: 0.94;
+  filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.35));
+}
+
+.hl-sleigh-track.is-flying {
+  left: -240px;
+  animation: hl-sleigh-fly 19s linear infinite;
+}
+
+@keyframes hl-sleigh-fly {
+  0% {
+    transform: translate3d(0, 14px, 0) rotate(-3deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.96;
+  }
+  48% {
+    transform: translate3d(44vw, -8px, 0) rotate(2deg);
+  }
+  92% {
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate3d(92vw, 12px, 0) rotate(-2deg);
+    opacity: 0;
+  }
+}
+
+.hl-sky-flake {
+  position: absolute;
+  opacity: 0.48;
+  animation: hl-float-slow 4.6s ease-in-out infinite;
+}
+
+.hl-sky-flake.f1 {
+  top: 22px;
+  left: 44%;
+}
+
+.hl-sky-flake.f2 {
+  bottom: 22px;
+  left: 48%;
+  animation-delay: 1s;
+}
+
+.hl-sky-flake.f3 {
+  top: 28px;
+  right: 20px;
+  animation-delay: 0.5s;
+}
+
+.hl-sky-lantern {
+  position: absolute;
+  top: -6px;
+  transform-origin: top center;
+  animation: hl-sway 4.2s ease-in-out infinite;
+  opacity: 0.85;
+}
+
+.hl-sky-lantern.l1 {
+  left: 42%;
+}
+
+.hl-sky-lantern.l2 {
+  right: 28px;
+  animation-delay: 0.9s;
+}
+
+.hl-sky-blossom {
+  position: absolute;
+  bottom: -10px;
+  left: 44%;
+  opacity: 0.52;
+  animation: hl-float-slow 5s ease-in-out infinite;
+}
+
+.hl-showcase-left {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.hl-showcase-left h2 {
+  margin: 0 0 10px;
+  font-size: clamp(23px, 2.4vw, 31px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+}
+
+.hl-showcase-left p {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: rgba(241, 245, 249, 0.92);
+  max-width: 500px;
+}
+
+.hl-showcase-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hl-showcase-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+  color: #1e293b;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.hl-showcase-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.45);
+}
+
+.hl-showcase-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  transition: background 0.16s ease;
+}
+
+.hl-showcase-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.hl-showcase-right {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Illuminated 3D Vector Diorama Stage */
+.hl-vector-diorama {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  min-height: 225px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 16px 12px 10px;
+}
+
+.hl-diorama-aura {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(254, 240, 138, 0.26) 0%,
+    rgba(56, 189, 248, 0.18) 45%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.hl-diorama-aura.is-tet {
+  background: radial-gradient(
+    circle,
+    rgba(250, 204, 21, 0.3) 0%,
+    rgba(244, 63, 94, 0.2) 48%,
+    transparent 74%
+  );
+}
+
+.hl-diorama-flake {
+  position: absolute;
+  pointer-events: none;
+  animation: hl-float-slow 4.4s ease-in-out infinite;
+}
+
+.hl-diorama-flake.d1 {
+  top: 12px;
+  left: 16px;
+}
+
+.hl-diorama-flake.d2 {
+  top: 34px;
+  right: 22px;
+  animation-delay: 0.9s;
+}
+
+.hl-diorama-bell {
+  position: absolute;
+  top: 2px;
+  right: 12%;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.28));
+  animation: hl-sway 3.6s ease-in-out infinite;
+}
+
+.hl-diorama-actors {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+
+.hl-diorama-left {
+  margin-right: -8px;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.28));
+  animation: hl-float-slow 4.8s ease-in-out infinite 0.3s;
+}
+
+.hl-diorama-center {
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.32));
+  animation: hl-float-slow 4.2s ease-in-out infinite;
+}
+
+.hl-diorama-right {
+  margin-left: -8px;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.28));
+  animation: hl-float-slow 5.1s ease-in-out infinite 0.6s;
+}
+
+.hl-diorama-lamp {
+  margin-right: -4px;
+  animation: hl-lamp-glow 3s ease-in-out infinite;
+}
+
+.hl-diorama-pinecone {
+  margin-left: -6px;
+  margin-bottom: -2px;
+  filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.25));
+}
+
+.hl-diorama-snowbank {
+  position: relative;
+  z-index: 1;
+  width: 92%;
+  height: 22px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #ffffff 0%, #dbeafe 65%, rgba(219, 234, 254, 0) 100%);
+  box-shadow: 0 6px 20px rgba(186, 230, 253, 0.32);
+}
+
+.hl-diorama-snowbank.is-tet {
+  background: radial-gradient(ellipse at center, #fef08a 0%, #f59e0b 65%, rgba(245, 158, 11, 0) 100%);
+  opacity: 0.5;
+}
+
+/* Starry Night Sky inside Sidebar */
+.smm-dark-sidebar {
+  position: relative;
+}
+
+.smm-sidebar-brand,
+.smm-sidebar-nav,
+.smm-sidebar-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.hl-sidebar-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.hl-sidebar-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(254, 240, 138, 0.85);
+}
+
+.hl-sidebar-star.is-twinkling {
+  animation: hl-star-twinkle 3s ease-in-out infinite;
+}
+
+.hl-sidebar-moon {
+  position: absolute;
+  top: 74px;
+  right: 22px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: -6px 4px 0 0 rgba(254, 240, 138, 0.82);
+  filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.45));
+  opacity: 0.78;
+}
+
+.hl-sidebar-flake {
+  position: absolute;
+  opacity: 0.38;
+  animation: hl-float-slow 4.8s ease-in-out infinite;
+}
+
+.hl-sidebar-flake.f1 {
+  top: 120px;
+  left: 18px;
+}
+
+.hl-sidebar-flake.f2 {
+  top: 230px;
+  right: 24px;
+  animation-delay: 1.2s;
+}
+
+.hl-sidebar-pine-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  opacity: 0.9;
+}
+
+.hl-sidebar-pine-horizon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hl-sidebar-garland {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  width: 100%;
+  height: auto;
+  opacity: 0.34;
+}
+
+.hl-sidebar-bauble {
+  position: absolute;
+  transform-origin: top center;
+  opacity: 0.42;
+  animation: hl-bauble-sway 4.4s ease-in-out infinite;
+}
+
+.hl-sidebar-bauble.b1 {
+  top: 60px;
+  left: 18px;
+}
+
+.hl-sidebar-bauble.b2 {
+  top: 66px;
+  right: 54px;
+  animation-delay: 1s;
+}
+
+.hl-sidebar-foliage {
+  position: absolute;
+  bottom: 26px;
+  left: -8px;
+  opacity: 0.42;
+}
+
+.hl-sidebar-pinecone {
+  position: absolute;
+  bottom: 18px;
+  left: 42px;
+  opacity: 0.52;
+  transform: rotate(-10deg);
+}
+
+.hl-sidebar-lamp {
+  position: absolute;
+  bottom: 24px;
+  right: 12px;
+  opacity: 0.56;
+  animation: hl-lamp-glow 3.4s ease-in-out infinite;
+}
+
+.hl-sidebar-lantern {
+  position: absolute;
+  top: 66px;
+  right: 16px;
+  opacity: 0.55;
+  transform-origin: top center;
+  animation: hl-sway 4.4s ease-in-out infinite;
+}
+
+/* Dashboard Card Seasonal Ornaments */
+.smm-dash-post-card {
+  position: relative;
+}
+
+.hl-dash-card-ornament {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.88;
+}
+
+.hl-card-ornament-a {
+  animation: hl-float-slow 4.2s ease-in-out infinite;
+}
+
+.hl-card-ornament-b {
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.12));
+  animation: hl-float-slow 5s ease-in-out infinite 0.4s;
+}
+
+.hl-post-corner-badge {
+  position: absolute;
+  bottom: 10px;
+  right: 14px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.82;
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.14));
+  animation: hl-sway 4s ease-in-out infinite;
+}
+
+.hl-card-corner-tl {
+  position: absolute;
+  top: 6px;
+  left: 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.78;
+}
+
+.hl-card-pinecone-tl {
+  margin-left: -14px;
+  margin-top: 10px;
+  transform: rotate(10deg);
+}
+
+.hl-card-bauble-tl {
+  margin-left: -12px;
+  margin-top: 4px;
+  transform-origin: top center;
+  animation: hl-bauble-sway 4.2s ease-in-out infinite;
+}
+
+.hl-card-ornament-sway {
+  transform-origin: top center;
+  animation: hl-bauble-sway 3.8s ease-in-out infinite;
+}
+
+.hl-card-ornament-sway-alt {
+  transform-origin: top center;
+  animation: hl-bauble-sway 4.3s ease-in-out infinite 0.7s;
+}
+
+.hl-card-ornament-lamp {
+  animation: hl-lamp-glow 3.2s ease-in-out infinite;
+}
+
+.hl-post-noel-cluster {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.hl-post-lamp {
+  animation: hl-lamp-glow 3.2s ease-in-out infinite;
+}
+
+.hl-post-pinecone {
+  margin-right: -4px;
+  transform: rotate(-10deg);
+}
+
+html[data-theme="noel"] .smm-dash-metrics,
+html[data-theme="noel"] .smm-dash-post-item,
+html[data-theme="noel"] .smm-dash-empty-post {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="noel"] .smm-dash-account-card {
+  background: linear-gradient(135deg, #ffffff 0%, #fef2f2 52%, #ecfdf5 100%);
+  border-color: #fecaca;
+}
+
+html[data-theme="tet"] .smm-dash-account-card {
+  background: linear-gradient(135deg, #ffffff 0%, #fff1f2 52%, #fefce8 100%);
+  border-color: #fde68a;
+}
+
+/* Dashboard 3D Seasonal Banner */
+.hl-seasonal-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 20px 26px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+
+.hl-seasonal-banner.is-noel {
+  background: linear-gradient(125deg, #fff5f5 0%, #ffffff 48%, #ecfdf5 100%);
+  border: 1px solid #fecaca;
+}
+
+.hl-seasonal-banner.is-tet {
+  background: linear-gradient(125deg, #fff1f2 0%, #fffbeb 54%, #fef3c7 100%);
+  border: 1px solid #fde68a;
+}
+
+.hl-seasonal-banner-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.48;
+}
+
+.hl-decor-float-1 {
+  position: absolute;
+  top: -8px;
+  left: 36%;
+  animation: hl-float-slow 4.5s ease-in-out infinite;
+}
+
+.hl-decor-float-2 {
+  position: absolute;
+  bottom: -6px;
+  left: 52%;
+  animation: hl-float-slow 5.2s ease-in-out infinite reverse;
+}
+
+.hl-decor-sway-1 {
+  position: absolute;
+  top: -10px;
+  left: 44%;
+  transform-origin: top center;
+  animation: hl-sway 4s ease-in-out infinite;
+}
+
+.hl-seasonal-banner-copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  flex: 1;
+}
+
+.hl-seasonal-banner-badges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.hl-seasonal-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #64748b;
+}
+
+.hl-seasonal-banner-copy h2 {
+  margin: 0 0 6px;
+  font-size: clamp(18px, 2vw, 23px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.hl-seasonal-banner-copy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #475569;
+  max-width: 620px;
+}
+
+.hl-seasonal-banner-vectors {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.hl-vector-cluster {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.hl-vector-primary {
+  filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.12));
+  animation: hl-float-slow 4.2s ease-in-out infinite;
+}
+
+.hl-vector-secondary {
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.1));
+  animation: hl-float-slow 5s ease-in-out infinite 0.5s;
+}
+
+.hl-vector-accent {
+  align-self: flex-start;
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.1));
+  animation: hl-sway 3.6s ease-in-out infinite;
+}
+
+@keyframes hl-float-slow {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes hl-sway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+/* Landing Hero Corner 3D Stickers */
+.hl-hero-3d-corner {
+  position: absolute;
+  top: -12px;
+  left: -6px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.12));
+  animation: hl-float-slow 4.4s ease-in-out infinite;
+}
+
+.hl-hero-3d-corner-right {
+  position: absolute;
+  bottom: 14%;
+  right: -12px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.12));
+  animation: hl-float-slow 5.1s ease-in-out infinite 0.4s;
+}
+
+.hl-landing-year-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+/* White-studio 3D JPEG blending on light surfaces */
+html[data-theme="noel"] .hl-vector,
+html[data-theme="noel"] .hl-workflow-image,
+html[data-theme="noel"] .hl-cta-image,
+html[data-theme="noel"] .ha-art img,
+html[data-theme="tet"] .hl-vector,
+html[data-theme="tet"] .hl-workflow-image,
+html[data-theme="tet"] .hl-cta-image,
+html[data-theme="tet"] .ha-art img {
+  mix-blend-mode: multiply;
+}
+
+/* ==========================================================================
+   THEME 1: NOEL / CHRISTMAS (html[data-theme="noel"])
+   ========================================================================== */
+html[data-theme="noel"] {
+  --brand: #b91c1c;
+  --brand-dark: #991b1b;
+  --brand-light: #fef2f2;
+  --brand-tint: #fee2e2;
+  --brand-border: #fecaca;
+
+  --smm-navy-bg: #0c2920;
+  --smm-navy-hover: #144032;
+  --smm-navy-active: #17523f;
+  --smm-navy-border: #f87171;
+  --smm-page-bg: #f6faf8;
+  --smm-primary-blue: #b91c1c;
+  --smm-primary-hover: #991b1b;
+}
+
+/* Noel Landing Page */
+html[data-theme="noel"] .hl-landing {
+  --hl-brand: #b91c1c;
+  --hl-paper: #ffffff;
+}
+
+html[data-theme="noel"] .hl-header {
+  border-bottom: 1px solid #fee2e2;
+}
+
+html[data-theme="noel"] .hl-nav a:hover,
+html[data-theme="noel"] .hl-login:hover {
+  color: #b91c1c;
+}
+
+html[data-theme="noel"] .hl-eyebrow > span {
+  background: #dc2626;
+}
+
+html[data-theme="noel"] .hl-hero h1 > span {
+  color: #b91c1c;
+}
+
+html[data-theme="noel"] .hl-button-brand {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  box-shadow: 0 6px 0 #7f1d1d;
+}
+
+html[data-theme="noel"] .hl-button-dark {
+  background: #0f3a2c;
+}
+
+html[data-theme="noel"] .hl-art-halo {
+  background: radial-gradient(circle, rgba(254, 202, 202, 0.55) 0%, rgba(220, 252, 231, 0.45) 48%, transparent 72%);
+}
+
+html[data-theme="noel"] .hl-float-icon {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+html[data-theme="noel"] .hl-service-card li {
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+html[data-theme="noel"] .hl-service-card > a,
+html[data-theme="noel"] .hl-steps li > span,
+html[data-theme="noel"] .hl-care > svg,
+html[data-theme="noel"] .hl-bottom-cta .hl-section-index {
+  color: #b91c1c;
+}
+
+html[data-theme="noel"] .hl-steps li > span {
+  border-color: #fecaca;
+}
+
+html[data-theme="noel"] .hl-feature .hl-feature-icon {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+html[data-theme="noel"] .hl-care {
+  background: linear-gradient(135deg, #fef2f2 0%, #f0fdf4 100%);
+  border-color: #fecaca;
+}
+
+html[data-theme="noel"] .hl-bottom-cta {
+  background: linear-gradient(115deg, #fef2f2 0%, #fff7ed 50%, #ecfdf5 100%);
+  border-color: #fecaca;
+}
+
+/* Noel Auth Pages */
+html[data-theme="noel"] .ha-page {
+  --ha-brand: #b91c1c;
+  background: radial-gradient(ellipse at 10% 35%, #fee2e2 0%, transparent 48%),
+    radial-gradient(ellipse at 90% 80%, #dcfce7 0%, transparent 45%), #fffdfc;
+}
+
+html[data-theme="noel"] .ha-kicker,
+html[data-theme="noel"] .ha-showcase h2 span,
+html[data-theme="noel"] .ha-benefits svg,
+html[data-theme="noel"] .ha-tabs a.active,
+html[data-theme="noel"] .ha-switch a,
+html[data-theme="noel"] .ha-back:hover {
+  color: #b91c1c !important;
+}
+
+html[data-theme="noel"] .ha-art::before {
+  background: radial-gradient(#fecaca, #dcfce7 55%, transparent 72%);
+}
+
+html[data-theme="noel"] .ha-form-symbol {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+html[data-theme="noel"] .ha-submit {
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  box-shadow: 0 5px 14px rgba(185, 28, 28, 0.22);
+}
+
+html[data-theme="noel"] .ha-submit:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+html[data-theme="noel"] .ha-input-shell:focus-within {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+html[data-theme="noel"] .ha-password-strength i.filled {
+  background: #15803d;
+}
+
+/* Noel Customer Shell */
+html[data-theme="noel"] .smm-dark-sidebar {
+  background: linear-gradient(180deg, #061326 0%, #092134 48%, #0b2d26 100%);
+  border-right-color: #164434;
+  scrollbar-color: #1c5743 #092134;
+}
+
+html[data-theme="noel"] .smm-sidebar-brand {
+  border-bottom: 1px solid rgba(254, 202, 202, 0.14);
+}
+
+/* Noel sidebar text kept clean without holiday badge */
+
+html[data-theme="noel"] .smm-nav-item.active,
+html[data-theme="noel"] .smm-nav-parent-btn.active {
+  background-color: #164434;
+  border-left-color: #f87171;
+}
+
+html[data-theme="noel"] .smm-platform-svg,
+html[data-theme="noel"] .smm-parent-chevron.open,
+html[data-theme="noel"] .smm-subgroup-icon {
+  color: #4ade80;
+}
+
+html[data-theme="noel"] .smm-subgroup-items {
+  border-left-color: #184e3b;
+}
+
+html[data-theme="noel"] .smm-leaf-link.selected {
+  background-color: #7f1d1d;
+  border-color: #ef4444;
+}
+
+html[data-theme="noel"] .smm-leaf-link.selected .smm-leaf-dot {
+  background: #fde047;
+  box-shadow: 0 0 6px #fde047;
+}
+
+html[data-theme="noel"] .smm-sidebar-footer {
+  background-color: #071913;
+  border-top-color: #164434;
+}
+
+html[data-theme="noel"] .smm-header-user-avatar,
+html[data-theme="noel"] .smm-dropdown-avatar,
+html[data-theme="noel"] .smm-btn-buy,
+html[data-theme="noel"] .smm-switch.active,
+html[data-theme="noel"] .smm-reaction-checkbox.checked,
+html[data-theme="noel"] .smm-hist-page-btn.active,
+html[data-theme="noel"] .smm-hist-new-order-btn,
+html[data-theme="noel"] .profile-action-btn,
+html[data-theme="noel"] .smm-dash-verified-badge {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+html[data-theme="noel"] .smm-btn-buy:hover:not(:disabled),
+html[data-theme="noel"] .smm-hist-new-order-btn:hover,
+html[data-theme="noel"] .profile-action-btn:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+html[data-theme="noel"] .smm-btn-manage-id,
+html[data-theme="noel"] .smm-dash-role-badge,
+html[data-theme="noel"] .profile-card-role-badge,
+html[data-theme="noel"] .smm-dash-post-avatar,
+html[data-theme="noel"] .profile-header-icon {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+html[data-theme="noel"] .smm-dash-avatar,
+html[data-theme="noel"] .profile-avatar-circle {
+  background: linear-gradient(135deg, #fee2e2 0%, #dcfce7 100%);
+  color: #991b1b;
+  box-shadow: 0 6px 18px rgba(185, 28, 28, 0.16);
+}
+
+html[data-theme="noel"] .smm-dropdown-balance-val,
+html[data-theme="noel"] .smm-hist-target-link,
+html[data-theme="noel"] .smm-hist-target-text,
+html[data-theme="noel"] .smm-tab-link.active,
+html[data-theme="noel"] .smm-tab-link:hover,
+html[data-theme="noel"] .smm-blue-icon {
+  color: #b91c1c;
+}
+
+html[data-theme="noel"] .smm-tab-link.active {
+  border-bottom-color: #b91c1c;
+}
+
+html[data-theme="noel"] .smm-input-text:focus,
+html[data-theme="noel"] .smm-hist-search-box:focus-within,
+html[data-theme="noel"] .profile-input:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+html[data-theme="noel"] .wallet-hero {
+  background: linear-gradient(125deg, #b91c1c 0%, #991b1b 55%, #166534 100%);
+}
+
+html[data-theme="noel"] .wallet-hero-bottom a {
+  color: #b91c1c;
+}
+
+/* ==========================================================================
+   THEME 2: TET / LUNAR NEW YEAR (html[data-theme="tet"])
+   ========================================================================== */
+html[data-theme="tet"] {
+  --brand: #c81e1e;
+  --brand-dark: #991b1b;
+  --brand-light: #fffbeb;
+  --brand-tint: #fef3c7;
+  --brand-border: #fde68a;
+
+  --smm-navy-bg: #350a14;
+  --smm-navy-hover: #4f111f;
+  --smm-navy-active: #691729;
+  --smm-navy-border: #facc15;
+  --smm-page-bg: #fffaf5;
+  --smm-primary-blue: #c81e1e;
+  --smm-primary-hover: #991b1b;
+}
+
+/* Tet Landing Page */
+html[data-theme="tet"] .hl-landing {
+  --hl-brand: #c81e1e;
+  --hl-paper: #fffefc;
+}
+
+html[data-theme="tet"] .hl-header {
+  border-bottom: 1px solid #fde68a;
+}
+
+html[data-theme="tet"] .hl-nav a:hover,
+html[data-theme="tet"] .hl-login:hover {
+  color: #c81e1e;
+}
+
+html[data-theme="tet"] .hl-eyebrow > span {
+  background: #eab308;
+}
+
+html[data-theme="tet"] .hl-hero h1 > span {
+  color: #c81e1e;
+}
+
+html[data-theme="tet"] .hl-button-brand {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  box-shadow: 0 6px 0 #7f1d1d;
+}
+
+html[data-theme="tet"] .hl-button-dark {
+  background: #7f1d1d;
+}
+
+html[data-theme="tet"] .hl-art-halo {
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.65) 0%, rgba(254, 202, 202, 0.45) 48%, transparent 72%);
+}
+
+html[data-theme="tet"] .hl-float-icon {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+html[data-theme="tet"] .hl-service-card li {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+html[data-theme="tet"] .hl-service-card > a,
+html[data-theme="tet"] .hl-steps li > span,
+html[data-theme="tet"] .hl-care > svg,
+html[data-theme="tet"] .hl-bottom-cta .hl-section-index {
+  color: #c81e1e;
+}
+
+html[data-theme="tet"] .hl-steps li > span {
+  border-color: #fde68a;
+}
+
+html[data-theme="tet"] .hl-feature .hl-feature-icon {
+  background: #fffbeb;
+  color: #c81e1e;
+}
+
+html[data-theme="tet"] .hl-care {
+  background: linear-gradient(135deg, #fff1f2 0%, #fefce8 100%);
+  border-color: #fde68a;
+}
+
+html[data-theme="tet"] .hl-bottom-cta {
+  background: linear-gradient(115deg, #fff1f2 0%, #fef3c7 100%);
+  border-color: #fde68a;
+}
+
+/* Tet Auth Pages */
+html[data-theme="tet"] .ha-page {
+  --ha-brand: #c81e1e;
+  background: radial-gradient(ellipse at 12% 35%, #fef3c7 0%, transparent 48%),
+    radial-gradient(ellipse at 88% 80%, #fee2e2 0%, transparent 45%), #fffdf9;
+}
+
+html[data-theme="tet"] .ha-kicker,
+html[data-theme="tet"] .ha-showcase h2 span,
+html[data-theme="tet"] .ha-benefits svg,
+html[data-theme="tet"] .ha-tabs a.active,
+html[data-theme="tet"] .ha-switch a,
+html[data-theme="tet"] .ha-back:hover {
+  color: #c81e1e !important;
+}
+
+html[data-theme="tet"] .ha-art::before {
+  background: radial-gradient(#fef08a, #fecaca 55%, transparent 72%);
+}
+
+html[data-theme="tet"] .ha-form-symbol {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+html[data-theme="tet"] .ha-submit {
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  box-shadow: 0 5px 14px rgba(185, 28, 28, 0.24);
+}
+
+html[data-theme="tet"] .ha-submit:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+html[data-theme="tet"] .ha-input-shell:focus-within {
+  border-color: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+}
+
+html[data-theme="tet"] .ha-password-strength i.filled {
+  background: #eab308;
+}
+
+/* Tet Customer Shell */
+html[data-theme="tet"] .smm-dark-sidebar {
+  background: linear-gradient(180deg, #3b0b15 0%, #24060d 100%);
+  border-right-color: #5a1524;
+  scrollbar-color: #7c1f32 #350a14;
+}
+
+html[data-theme="tet"] .smm-sidebar-brand {
+  border-bottom: 1px solid rgba(253, 224, 71, 0.18);
+}
+
+/* Tet sidebar text kept clean without holiday badge */
+
+html[data-theme="tet"] .smm-nav-item,
+html[data-theme="tet"] .smm-nav-parent-btn,
+html[data-theme="tet"] .smm-subgroup-btn,
+html[data-theme="tet"] .smm-leaf-link {
+  color: #fed7aa;
+}
+
+html[data-theme="tet"] .smm-nav-item.active,
+html[data-theme="tet"] .smm-nav-parent-btn.active {
+  background-color: #591423;
+  border-left-color: #facc15;
+}
+
+html[data-theme="tet"] .smm-platform-svg,
+html[data-theme="tet"] .smm-parent-chevron.open,
+html[data-theme="tet"] .smm-subgroup-icon {
+  color: #facc15;
+}
+
+html[data-theme="tet"] .smm-subgroup-items {
+  border-left-color: #6b1a2c;
+}
+
+html[data-theme="tet"] .smm-leaf-link.selected {
+  background-color: #7f1d1d;
+  border-color: #facc15;
+}
+
+html[data-theme="tet"] .smm-leaf-link.selected .smm-leaf-dot {
+  background: #fde047;
+  box-shadow: 0 0 6px #fde047;
+}
+
+html[data-theme="tet"] .smm-sidebar-footer {
+  background-color: #24060d;
+  border-top-color: #5a1524;
+}
+
+html[data-theme="tet"] .smm-header-user-avatar,
+html[data-theme="tet"] .smm-dropdown-avatar,
+html[data-theme="tet"] .smm-btn-buy,
+html[data-theme="tet"] .smm-switch.active,
+html[data-theme="tet"] .smm-reaction-checkbox.checked,
+html[data-theme="tet"] .smm-hist-page-btn.active,
+html[data-theme="tet"] .smm-hist-new-order-btn,
+html[data-theme="tet"] .profile-action-btn,
+html[data-theme="tet"] .smm-dash-verified-badge {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  border-color: #b91c1c;
+}
+
+html[data-theme="tet"] .smm-btn-buy:hover:not(:disabled),
+html[data-theme="tet"] .smm-hist-new-order-btn:hover,
+html[data-theme="tet"] .profile-action-btn:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+html[data-theme="tet"] .smm-btn-manage-id,
+html[data-theme="tet"] .smm-dash-role-badge,
+html[data-theme="tet"] .profile-card-role-badge,
+html[data-theme="tet"] .smm-dash-post-avatar,
+html[data-theme="tet"] .profile-header-icon {
+  background: #fffbeb;
+  color: #b91c1c;
+  border-color: #fde68a;
+}
+
+html[data-theme="tet"] .smm-dash-avatar,
+html[data-theme="tet"] .profile-avatar-circle {
+  background: linear-gradient(135deg, #fee2e2 0%, #fef08a 100%);
+  color: #991b1b;
+  box-shadow: 0 6px 18px rgba(185, 28, 28, 0.16);
+}
+
+html[data-theme="tet"] .smm-dropdown-balance-val,
+html[data-theme="tet"] .smm-hist-target-link,
+html[data-theme="tet"] .smm-hist-target-text,
+html[data-theme="tet"] .smm-tab-link.active,
+html[data-theme="tet"] .smm-tab-link:hover,
+html[data-theme="tet"] .smm-blue-icon {
+  color: #c81e1e;
+}
+
+html[data-theme="tet"] .smm-tab-link.active {
+  border-bottom-color: #c81e1e;
+}
+
+html[data-theme="tet"] .smm-input-text:focus,
+html[data-theme="tet"] .smm-hist-search-box:focus-within,
+html[data-theme="tet"] .profile-input:focus {
+  border-color: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+}
+
+html[data-theme="tet"] .wallet-hero {
+  background: linear-gradient(125deg, #dc2626 0%, #991b1b 65%, #b45309 100%);
+}
+
+html[data-theme="tet"] .wallet-hero-bottom a {
+  color: #b91c1c;
+}
+
+/* Admin shell keeps clean operational blue contrast even when seasonal theme is active */
+html[data-theme="noel"] .admin-shell,
+html[data-theme="tet"] .admin-shell {
+  --brand: #246bce;
+  --brand-dark: #1a5ab3;
+  --brand-light: #eff6ff;
+  --brand-tint: #e1effe;
+  --brand-border: #bfdbfe;
+}
+
+.admin-shell .settings-form > section.theme-settings-card {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 950px) {
+  .admin-shell .settings-form > section.theme-settings-card {
+    grid-column: auto;
+  }
+}
+
+/* Admin Settings Theme Picker Section */
+.theme-settings-card {
+  grid-column: 1 / -1;
+}
+
+.theme-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.theme-preset-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.theme-preset-tile:hover {
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
+
+.theme-preset-tile.active {
+  border-color: #246bce;
+  background: #eff6ff;
+  box-shadow: 0 6px 16px rgba(36, 107, 206, 0.12);
+}
+
+.theme-preset-tile.is-noel.active {
+  border-color: #dc2626;
+  background: #fef2f2;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.12);
+}
+
+.theme-preset-tile.is-tet.active {
+  border-color: #d97706;
+  background: #fffbeb;
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.12);
+}
+
+.theme-preset-preview {
+  width: 100%;
+  height: 76px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.theme-preset-preview.is-default {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+}
+
+.theme-preset-preview.is-noel {
+  background: linear-gradient(135deg, #fef2f2 0%, #dcfce7 100%);
+}
+
+.theme-preset-preview.is-tet {
+  background: linear-gradient(135deg, #fff1f2 0%, #fef08a 100%);
+}
+
+.theme-preset-tile b {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.theme-preset-tile small {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.theme-fields-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.theme-field-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.theme-field-col label {
+  margin: 0 !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+@media (max-width: 900px) {
+  .theme-preset-grid,
+  .theme-fields-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hl-seasonal-showcase {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 26px 20px 20px;
+  }
+  .hl-seasonal-showcase.is-noel {
+    padding: 48px 20px 20px;
+  }
+  .hl-hero-garland-svg {
+    max-height: 46px;
+  }
+  .hl-hero-lamp.tl {
+    left: 56px;
+    scale: 0.86;
+  }
+  .hl-hero-lamp.tr {
+    right: 54px;
+    scale: 0.86;
+  }
+  .hl-seasonal-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px;
+  }
+  .hl-seasonal-banner-vectors {
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 760px) {
+  .hl-noel-garland {
+    height: 14px;
+    padding: 0 6px;
+  }
+  .hl-theme-switcher .hl-theme-trigger span {
+    display: none;
+  }
+  .hl-theme-switcher .hl-theme-trigger {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  .hl-hero-3d-corner,
+  .hl-hero-3d-corner-right {
+    transform: scale(0.75);
+  }
+  .hl-dash-card-ornament {
+    transform: scale(0.76);
+    transform-origin: top right;
+    top: 10px;
+    right: 8px;
+    opacity: 0.48;
+  }
+  .hl-card-corner-tl {
+    transform: scale(0.74);
+    transform-origin: top left;
+    opacity: 0.5;
+  }
+  .hl-post-noel-cluster {
+    transform: scale(0.78);
+    transform-origin: bottom right;
+    opacity: 0.65;
+  }
+  .hl-diorama-left,
+  .hl-diorama-right {
+    transform: scale(0.84);
+  }
+  .hl-diorama-lamp {
+    scale: 0.82;
+  }
+  .hl-diorama-pinecone {
+    transform: scale(0.82);
+  }
+  .hl-seasonal-showcase {
+    padding: 24px 18px 18px;
+    gap: 16px;
+  }
+  .hl-seasonal-showcase.is-noel {
+    padding: 42px 16px 18px;
+  }
+  .hl-hero-foliage.tl,
+  .hl-hero-foliage.tr {
+    transform: scale(0.72);
+    transform-origin: top left;
+  }
+  .hl-hero-foliage.tr {
+    transform-origin: top right;
+  }
+  .hl-hero-foliage.bl,
+  .hl-hero-foliage.br,
+  .hl-hero-pinecone.bl,
+  .hl-hero-pinecone.br,
+  .hl-hero-lamp.tl {
+    display: none;
+  }
+  .hl-hero-lamp.tr {
+    top: 12px;
+    right: 18px;
+    scale: 0.75;
+  }
+  .hl-hero-bauble.b-red {
+    left: 22%;
+    scale: 0.78;
+  }
+  .hl-hero-bauble.b-gold {
+    left: 52%;
+    scale: 0.78;
+  }
+  .hl-hero-bauble.b-blue {
+    right: 18%;
+    scale: 0.78;
+  }
+  .hl-vector-diorama {
+    min-height: 185px;
+  }
+}
+
+html[data-theme-anim="off"] .hl-led-bulb,
+html[data-theme-anim="off"] .hl-hero-bauble,
+html[data-theme-anim="off"] .hl-hero-lamp,
+html[data-theme-anim="off"] .hl-sidebar-bauble,
+html[data-theme-anim="off"] .hl-sidebar-lamp,
+html[data-theme-anim="off"] .hl-diorama-lamp,
+html[data-theme-anim="off"] .hl-card-bauble-tl,
+html[data-theme-anim="off"] .hl-card-ornament-sway,
+html[data-theme-anim="off"] .hl-card-ornament-sway-alt,
+html[data-theme-anim="off"] .hl-card-ornament-lamp,
+html[data-theme-anim="off"] .hl-post-lamp {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-garland-bulb,
+  .hl-led-bulb,
+  .hl-decor-float-1,
+  .hl-decor-float-2,
+  .hl-decor-sway-1,
+  .hl-vector-primary,
+  .hl-vector-secondary,
+  .hl-vector-accent,
+  .hl-hero-3d-corner,
+  .hl-hero-3d-corner-right,
+  .hl-hero-bauble,
+  .hl-hero-lamp,
+  .hl-tree-bulb,
+  .hl-rudolph-nose,
+  .hl-sleigh-track,
+  .hl-sky-star,
+  .hl-sidebar-star,
+  .hl-sidebar-bauble,
+  .hl-sidebar-lamp,
+  .hl-sky-flake,
+  .hl-sky-lantern,
+  .hl-sky-blossom,
+  .hl-diorama-flake,
+  .hl-diorama-bell,
+  .hl-diorama-left,
+  .hl-diorama-center,
+  .hl-diorama-right,
+  .hl-diorama-lamp,
+  .hl-card-ornament-a,
+  .hl-card-ornament-b,
+  .hl-card-bauble-tl,
+  .hl-card-ornament-sway,
+  .hl-card-ornament-sway-alt,
+  .hl-card-ornament-lamp,
+  .hl-post-lamp,
+  .hl-post-corner-badge {
+    animation: none !important;
+  }
+}

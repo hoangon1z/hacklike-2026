@@ -23,6 +23,7 @@ import { AuthUser } from "../auth/auth.types";
 import { randomUUID } from "node:crypto";
 import { ManagementService } from './management.service';
 import { EditManagedUserDto, WalletAdjustmentDto, ManagedOrderActionDto } from './dto/management.dto';
+import { SITE_THEME_KEYS, siteThemeConfig } from "../shared/site-theme";
 
 const SETTING_KEYS = {
   depositPromotionEnabled:'DEPOSIT_PROMOTION_ENABLED',
@@ -37,6 +38,7 @@ const SETTING_KEYS = {
   bankingEnabled: "BANKING_ENABLED",
   usdtBep20Enabled: "USDT_BEP20_ENABLED",
   preventLossSales: "PREVENT_LOSS_SALES",
+  ...SITE_THEME_KEYS,
 } as const;
 
 @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
@@ -345,6 +347,7 @@ export class AdminController {
       where: { key: { in: Object.values(SETTING_KEYS) } },
     });
     const values = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+    const siteTheme = siteThemeConfig(values);
     const provider = await this.prisma.providerState.findUnique({
       where: { id: "primary" },
     });
@@ -366,6 +369,12 @@ export class AdminController {
         depositPromotionEnabled:values.DEPOSIT_PROMOTION_ENABLED??false,
         depositPromotionDays:values.DEPOSIT_PROMOTION_DAYS??3,
         depositPromotionPercent:values.DEPOSIT_PROMOTION_PERCENT??5,
+        themePreset: siteTheme.preset,
+        themeYear: siteTheme.year,
+        themeGreeting: siteTheme.greeting,
+        themeBadgeText: siteTheme.badgeText,
+        themeAnimationLevel: siteTheme.animationLevel,
+        themeAllowUserSwitch: siteTheme.allowUserSwitch,
         readiness: {
           bankingCredentials: sepayConfigured(this.config),
           usdtWallet: await this.cryptoConfigured(),
@@ -379,22 +388,34 @@ export class AdminController {
         key !== "providerLowBalanceThreshold" && value !== undefined,
     ) as Array<[keyof typeof SETTING_KEYS, unknown]>;
     await this.prisma.$transaction(async (tx) => {
-      for (const [field, value] of entries)
+      for (const [field, value] of entries) {
+        const isPublic = [
+          "supportTelegram",
+          "supportFanpage",
+          "usdtRate",
+          "bankingEnabled",
+          "usdtBep20Enabled",
+          "themePreset",
+          "themeYear",
+          "themeGreeting",
+          "themeBadgeText",
+          "themeAnimationLevel",
+          "themeAllowUserSwitch",
+        ].includes(field);
+        const normalized =
+          field === "themeGreeting" || field === "themeBadgeText"
+            ? String(value).trim()
+            : value;
         await tx.systemSetting.upsert({
           where: { key: SETTING_KEYS[field] },
           create: {
             key: SETTING_KEYS[field],
-            value: value as Prisma.InputJsonValue,
-            isPublic: [
-              "supportTelegram",
-              "supportFanpage",
-              "usdtRate",
-              "bankingEnabled",
-              "usdtBep20Enabled",
-            ].includes(field),
+            value: normalized as Prisma.InputJsonValue,
+            isPublic,
           },
-          update: { value: value as Prisma.InputJsonValue },
+          update: { value: normalized as Prisma.InputJsonValue, isPublic },
         });
+      }
       if (dto.providerLowBalanceThreshold !== undefined)
         await tx.providerState.upsert({
           where: { id: "primary" },

@@ -5,6 +5,21 @@ import { FormEvent, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { api, ApiError, SessionUser } from './api';
 import './customer-design.css';
+import { SeasonalDashboardBanner } from './components/theme/SeasonalBanner';
+import { useSiteTheme } from './theme/SiteThemeContext';
+import {
+  NoelBauble3D,
+  NoelBell3D,
+  NoelLamp3D,
+  NoelPineFoliage3D,
+  NoelPinecone3D,
+  Reindeer3D,
+  SnowDriftCap,
+  Snowflake3D,
+  TetBlossom3D,
+  TetEnvelopeAndCoins3D,
+  TetLantern3D,
+} from './components/theme/SeasonalVectors';
 import { ArrowDownLeft, ArrowUpRight, Bell, BookOpen, Calendar, Check, CheckCircle2, ChevronRight, CircleDollarSign, ClipboardList, Clock, CreditCard, Eye, EyeOff, Headphones, Lock, Mail, Megaphone, Plus, Send, Settings2, ShieldAlert, ShieldCheck, Sparkles, Tag, TrendingUp, UserRound, Wallet } from 'lucide-react';
 
 type Post={id:string;title:string;content:string;kind:string;published:boolean;createdAt:string};
@@ -54,6 +69,7 @@ function NotificationIcon({ item }: { item: Notification }) {
   return <span className={`event-icon ${complete || item.id.startsWith('wallet:') ? 'green' : item.status ? 'blue' : 'orange'}`}><Icon size={18}/></span>;
 }
 export function DashboardHome() {
+  const { ready, effectivePreset } = useSiteTheme();
   const [data, setData] = useState<Summary | null>(null);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -155,6 +171,7 @@ export function DashboardHome() {
 
   return (
     <div className="page customer-page home-dashboard">
+      <SeasonalDashboardBanner />
       {error && (
         <div className="form-error" role="alert">
           {error}
@@ -169,6 +186,33 @@ export function DashboardHome() {
         <div className="smm-dash-left">
           {/* Top Account Overview Card */}
           <section className="smm-dash-account-card">
+            {ready && effectivePreset === 'noel' && (
+              <>
+                <SnowDriftCap className="hl-box-snowcap-top" />
+                <div className="hl-card-corner-tl" aria-hidden="true">
+                  <NoelPineFoliage3D size={56} className="hl-card-foliage-tl" />
+                  <NoelPinecone3D size={26} className="hl-card-pinecone-tl" />
+                </div>
+              </>
+            )}
+            {ready && effectivePreset !== 'default' && (
+              <div className="hl-dash-card-ornament" aria-hidden="true">
+                {effectivePreset === 'noel' ? (
+                  <>
+                    <Snowflake3D size={26} className="hl-card-ornament-a" />
+                    <NoelBauble3D size={32} variant="red" className="hl-card-ornament-sway" />
+                    <NoelBauble3D size={28} variant="gold" className="hl-card-ornament-sway-alt" />
+                    <NoelLamp3D size={40} className="hl-card-ornament-lamp" />
+                    <Reindeer3D size={58} className="hl-card-ornament-b" />
+                  </>
+                ) : (
+                  <>
+                    <TetLantern3D size={42} className="hl-card-ornament-a" />
+                    <TetBlossom3D size={62} variant="dao" className="hl-card-ornament-b" />
+                  </>
+                )}
+              </div>
+            )}
             <div className="smm-dash-account-top">
               <div className="smm-dash-avatar" aria-hidden="true">
                 {initials}
@@ -232,6 +276,28 @@ export function DashboardHome() {
 
           {/* Main Announcement / Admin Post Card */}
           <section className="smm-dash-post-card">
+            {ready && effectivePreset === 'noel' && (
+              <>
+                <SnowDriftCap className="hl-box-snowcap-top" />
+                <div className="hl-card-corner-tl" aria-hidden="true">
+                  <NoelPineFoliage3D size={52} className="hl-card-foliage-tl" />
+                  <NoelBauble3D size={28} variant="blue" className="hl-card-bauble-tl" />
+                </div>
+              </>
+            )}
+            {ready && effectivePreset !== 'default' && (
+              <div className="hl-post-corner-badge" aria-hidden="true">
+                {effectivePreset === 'noel' ? (
+                  <div className="hl-post-noel-cluster">
+                    <NoelPinecone3D size={26} className="hl-post-pinecone" />
+                    <NoelLamp3D size={38} className="hl-post-lamp" />
+                    <NoelBell3D size={44} className="hl-post-bell" />
+                  </div>
+                ) : (
+                  <TetEnvelopeAndCoins3D size={38} />
+                )}
+              </div>
+            )}
             {data.posts.length > 0 ? (
               data.posts.map(post => (
                 <article className="smm-dash-post-item" key={post.id}>
@@ -274,6 +340,9 @@ export function DashboardHome() {
         <aside className="smm-dash-right">
           {/* Recent Activity Card */}
           <section className="smm-dash-card">
+            {ready && effectivePreset === 'noel' && (
+              <SnowDriftCap className="hl-box-snowcap-top" />
+            )}
             <div className="smm-dash-card-header">
               <h2 className="smm-dash-card-title">
                 <Bell size={17} />
@@ -312,6 +381,9 @@ export function DashboardHome() {
 
           {/* Support Channels Card */}
           <section className="smm-dash-card">
+            {ready && effectivePreset === 'noel' && (
+              <SnowDriftCap className="hl-box-snowcap-top" />
+            )}
             <div className="smm-dash-card-header">
               <h2 className="smm-dash-card-title">
                 <Headphones size={17} />
@@ -364,6 +436,9 @@ export function DashboardHome() {
 
           {/* FAQ Accordion Card */}
           <section className="smm-dash-card">
+            {ready && effectivePreset === 'noel' && (
+              <SnowDriftCap className="hl-box-snowcap-top" />
+            )}
             <div className="smm-dash-card-header">
               <h2 className="smm-dash-card-title">
                 <BookOpen size={17} />

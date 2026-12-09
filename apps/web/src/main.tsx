@@ -3,7 +3,10 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { LandingPage } from './LandingPage';
 import './styles.css';
+import './seasonal-themes.css';
 import {PageLoader} from './PageLoader';
+import { SiteThemeProvider } from './theme/SiteThemeContext';
+import { SeasonalEffectsOverlay } from './components/theme/SeasonalEffects';
 const loadApp=()=>import('./App');
 const App = lazy(loadApp);
 const root = document.getElementById('root')!;
@@ -12,10 +15,24 @@ if (window.location.pathname === '/') {
   const warmAuth=(event:Event)=>{const target=event.target;if(!(target instanceof Element))return;const href=target.closest('a')?.getAttribute('href');if(href==='/login'||href==='/register')void loadApp().catch(()=>{});};
   root.addEventListener('pointerover',warmAuth,{passive:true});
   root.addEventListener('focusin',warmAuth);
-  if (root.hasChildNodes()) hydrateRoot(root, <LandingPage />);
-  else createRoot(root).render(<LandingPage />);
+  const landingTree = (
+    <SiteThemeProvider>
+      <LandingPage />
+      <SeasonalEffectsOverlay />
+    </SiteThemeProvider>
+  );
+  if (root.hasChildNodes()) hydrateRoot(root, landingTree);
+  else createRoot(root).render(landingTree);
 } else {
   document.querySelector('meta[name="robots"]')?.setAttribute('content','noindex, nofollow');
   document.querySelector('link[rel="canonical"]')?.remove();
-  createRoot(root).render(<BrowserRouter><Suspense fallback={<PageLoader/>}><App /></Suspense></BrowserRouter>);
+  createRoot(root).render(
+    <SiteThemeProvider>
+      <BrowserRouter>
+        <Suspense fallback={<PageLoader/>}>
+          <App />
+        </Suspense>
+      </BrowserRouter>
+    </SiteThemeProvider>,
+  );
 }
