@@ -1,0 +1,32 @@
+.announcement-feed {display:grid;gap:14px;min-width:0;color:#162a24}
+.announcement-feed h2 {margin:0;display:flex;align-items:center;gap:10px;font-size:21px}
+.feed-card {min-width:0;padding:22px 24px 10px;background:#fff;border:1px solid #e0e6e3;border-radius:18px;box-shadow:0 4px 16px #1d3c3012}
+.feed-card h3 {margin:17px 0 8px;font-size:20px;line-height:1.33;overflow-wrap:anywhere}
+.feed-byline,.feed-comment,.feed-thread form {display:flex;gap:11px;align-items:flex-start}
+.feed-byline {align-items:center}
+.feed-byline > div,.feed-comment > div {min-width:0;overflow-wrap:anywhere}
+.feed-byline strong,.feed-comment strong {font-size:15px}
+.feed-card time {display:block;margin-top:3px;color:#64748b;font-size:12px}
+.feed-portrait {display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:50%;overflow:hidden;background:#e2efe8;color:#23563e;font-weight:700}
+.feed-portrait img {width:100%;height:100%;object-fit:cover}
+.feed-kind {margin-left:auto;border-radius:99px;padding:5px 10px;background:#edf4ef;color:#365b49;font-size:12px;font-weight:650}
+.feed-card button {font:inherit;cursor:pointer}
+.feed-counts,.feed-actions {display:flex;align-items:center;border-bottom:1px solid #e5ebe7}
+.feed-counts {margin-top:18px;padding:8px 0;justify-content:space-between;color:#586861;font-size:13px}
+.feed-counts span,.feed-actions button {display:flex;align-items:center;gap:7px}
+.feed-counts button,.feed-actions button,.feed-more {border:0;background:transparent;color:inherit}
+.feed-actions {border-bottom:0;padding-top:5px}
+.feed-actions button {flex:1;justify-content:center;min-height:42px;border-radius:8px;font-weight:650;color:#53645d}
+.feed-actions button:hover,.feed-actions button[aria-pressed=true] {background:#eef5f1;color:#176444}
+.feed-thread {border-top:1px solid #e5ebe7;padding:14px 0 6px;display:grid;gap:12px}
+.feed-thread .feed-portrait {width:32px;height:32px;font-size:12px}
+.feed-thread label {flex:1;min-width:0}
+.feed-thread textarea,.feed-comment > div {background:#f0f4f2;border-radius:13px;padding:9px 12px}
+.feed-thread textarea {display:block;width:100%;box-sizing:border-box;font:inherit;border:1px solid #cfdbd4;resize:vertical}
+.feed-thread form button {border:0;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;background:#216146;color:white}
+.feed-card button:disabled {opacity:.5;cursor:default}
+.feed-comment p {margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.feed-more {justify-self:start;color:#256148}
+.feed-error {color:#a02732}
+.feed-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){.feed-card{padding:15px 14px 7px}.feed-thread form{gap:6px}}

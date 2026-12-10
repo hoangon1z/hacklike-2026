@@ -1,8 +1,8 @@
 import { FileInterceptor } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 const sharp: typeof import('sharp').default = require('sharp');
-import { BadRequestException, Header, NotFoundException, StreamableFile, UploadedFile, UseInterceptors, Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
-import { IsBoolean, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
+import { BadRequestException, Header, NotFoundException, StreamableFile, UploadedFile, UseInterceptors, Body, Controller, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { IsUUID, IsBoolean, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 import { compare, hash } from 'bcryptjs';
 import { UserRole } from '@prisma/client';
 import { PrismaService } from './prisma/prisma.service';
@@ -11,6 +11,16 @@ import { AuthUser } from './auth/auth.types';
 import { Roles } from './auth/roles.decorator';
 import { DomainError } from './shared/domain-error';
 import { AllowPasswordChange } from './auth/password-change.decorator';
+
+const feedAuthor = { id: true, displayName: true, avatar: { select: { version: true } } } as const;
+const commentFields = { id: true, body: true, createdAt: true, user: { select: feedAuthor } } as const;
+class FeedLikeDto {
+  @IsBoolean() liked!: boolean;
+}
+class FeedCommentDto {
+  @IsString() @MinLength(1) @MaxLength(1000) body!: string;
+  @IsUUID() requestId!: string;
+}
 
 class ProfileDto {
   @IsString() @MinLength(1) @MaxLength(80) displayName!: string;
@@ -41,14 +51,69 @@ export class AccountController {
       this.db.order.count({where:{userId:user.sub}}),
       this.db.order.count({where:{userId:user.sub,createdAt:{gte:from}}}),
       this.db.walletTransaction.findMany({where:{...walletWhere,type:{in:['ORDER_CAPTURE','REFUND']},createdAt:{gte:from}},select:{amount:true,createdAt:true}}),
-      this.db.announcement.findMany({where:{published:true},orderBy:{createdAt:'desc'},take:30}),
+      this.db.announcement.findMany({
+        where: { published: true }, orderBy: { createdAt: 'desc' }, take: 30,
+        include: { author: { select: feedAuthor }, likes: { where: { userId: user.sub }, select: { userId: true } },
+          _count: { select: { likes: true, comments: true } } },
+      }),
       this.db.legacyUserImport.findUnique({where:{userId:user.sub},select:{historicalDeposited:true}}),
     ]);
     const spending = Math.max(0,-Number(captures._sum.amount??0)-Number(refunds._sum.amount??0));
     const daily = Array.from({length:30},(_,i)=>({date:new Date(localDay.getTime()+i*86400000).toISOString().slice(0,10),amount:0}));
     for(const row of chartRows){const bucket=daily.find(x=>x.date===new Date(row.createdAt.getTime()+offset).toISOString().slice(0,10));if(bucket)bucket.amount-=Number(row.amount);}
-    return {success:true,data:{totalDeposited:Number(deposits._sum.amount??0)+Number(legacy?.historicalDeposited??0),historicalDeposited:Number(legacy?.historicalDeposited??0),totalSpent:spending,orderCount:count,newOrders:recent,averageOrder:captures._count?spending/captures._count:0,daily,posts}};
+    return {success:true,data:{totalDeposited:Number(deposits._sum.amount??0)+Number(legacy?.historicalDeposited??0),historicalDeposited:Number(legacy?.historicalDeposited??0),totalSpent:spending,orderCount:count,newOrders:recent,averageOrder:captures._count?spending/captures._count:0,daily,posts:posts.map(({likes,_count,...post})=>({...post,liked:likes.length>0,likeCount:_count.likes,commentCount:_count.comments}))}};
   }
+  private async requirePublished(id: string) {
+    if (!await this.db.announcement.findFirst({ where: { id, published: true }, select: { id: true } }))
+      throw new NotFoundException();
+  }
+
+  @Put('feed/:id/like')
+  async like(@CurrentUser() user: AuthUser, @Param('id') postId: string, @Body() dto: FeedLikeDto) {
+    await this.requirePublished(postId);
+    const key = { postId, userId: user.sub };
+    if (dto.liked) await this.db.announcementLike.createMany({ data: [key], skipDuplicates: true });
+    else await this.db.announcementLike.deleteMany({ where: key });
+    return { success: true, data: { liked: dto.liked, likeCount: await this.db.announcementLike.count({ where: { postId } }) } };
+  }
+
+  @Get('feed/:id/comments')
+  async comments(@Param('id') postId: string, @Query('before') before?: string) {
+    await this.requirePublished(postId);
+    const rows = await this.db.announcementComment.findMany({
+      where: { postId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      ...(before ? { cursor: { id: before }, skip: 1 } : {}), take: 21, select: commentFields,
+    });
+    return { success: true, data: { items: rows.slice(0, 20), more: rows.length > 20 } };
+  }
+
+  @Post('feed/:id/comments')
+  async addComment(@CurrentUser() user: AuthUser, @Param('id') postId: string, @Body() dto: FeedCommentDto) {
+    await this.requirePublished(postId);
+    const body = dto.body.trim();
+    if (!body) throw new BadRequestException('EMPTY_COMMENT');
+    const key = { postId, userId: user.sub, requestId: dto.requestId };
+    await this.db.announcementComment.createMany({ data: [{ ...key, body }], skipDuplicates: true });
+    const [item, commentCount] = await this.db.$transaction([
+      this.db.announcementComment.findUniqueOrThrow({ where: { postId_userId_requestId: key }, select: commentFields }),
+      this.db.announcementComment.count({ where: { postId } }),
+    ]);
+    return { success: true, data: { item, commentCount } };
+  }
+
+  @Get('feed/:id/author-avatar/:version')
+  @Header('Cache-Control', 'private, no-store')
+  async feedAvatar(@Param('id') postId: string, @Param('version') version: string) {
+    const avatar = await this.db.userAvatar.findFirst({
+      where: { version, user: { OR: [
+        { announcements: { some: { id: postId, published: true } } },
+        { feedComments: { some: { postId, post: { published: true } } } },
+      ] } }, select: { image: true },
+    });
+    if (!avatar) throw new NotFoundException();
+    return new StreamableFile(Buffer.from(avatar.image), { type: 'image/webp' });
+  }
+
   @Post('avatar')
   @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 } }))
   async uploadAvatar(@CurrentUser() user: AuthUser, @UploadedFile() file?: { buffer: Buffer }) {

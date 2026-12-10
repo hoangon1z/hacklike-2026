@@ -100,6 +100,8 @@ model User {
   receivingWallets CryptoReceivingWallet[]
   sessions RefreshSession[]
   announcements Announcement[]
+  feedLikes AnnouncementLike[]
+  feedComments AnnouncementComment[]
   notificationReads NotificationRead[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -130,7 +132,30 @@ model Announcement {
   published Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  likes AnnouncementLike[]
+  comments AnnouncementComment[]
   @@index([published, createdAt])
+}
+
+model AnnouncementLike {
+  postId String
+  userId String
+  post Announcement @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+}
+
+model AnnouncementComment {
+  id String @id @default(cuid())
+  postId String
+  userId String
+  requestId String
+  body String
+  createdAt DateTime @default(now())
+  post Announcement @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([postId, userId, requestId])
+  @@index([postId, createdAt, id])
 }
 
 model NotificationRead {

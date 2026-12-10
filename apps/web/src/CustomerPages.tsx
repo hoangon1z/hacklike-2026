@@ -1,7 +1,7 @@
 import { ChristmasProfileHeader } from './components/theme/noel/ChristmasProfileHeader';
 import { UserAvatar } from './UserAvatar';
 import {formatVND} from './utils/formatVND';
-import { AnnouncementContent } from './AnnouncementContent';
+import { AnnouncementFeed, type FeedPost } from './AnnouncementFeed';
 import { AnnouncementEditor } from './AnnouncementEditor';
 import { FormEvent, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
@@ -11,14 +11,12 @@ import { SeasonalDashboardBanner } from './components/theme/SeasonalBanner';
 import { useSiteTheme } from './theme/SiteThemeContext';
 import {
   TetBlossom3D,
-  TetEnvelopeAndCoins3D,
   TetLantern3D,
 } from './components/theme/SeasonalVectors';
 import { ArrowDownLeft, ArrowUpRight, Bell, BookOpen, Calendar, Check, CheckCircle2, ChevronRight, CircleDollarSign, ClipboardList, Clock, CreditCard, Eye, EyeOff, Headphones, Lock, Mail, Megaphone, Plus, Send, Settings2, ShieldAlert, ShieldCheck, Sparkles, Tag, TrendingUp, UserRound, Wallet } from 'lucide-react';
 
-type Post={id:string;title:string;content:string;kind:string;published:boolean;createdAt:string};
 type Notification={id:string;title:string;content:string;status?:string;createdAt:string;href:string;read:boolean};
-type Summary={historicalDeposited?:number;totalDeposited:number;totalSpent:number;orderCount:number;newOrders:number;averageOrder:number;daily:{date:string;amount:number}[];posts:Post[]};
+type Summary={historicalDeposited?:number;totalDeposited:number;totalSpent:number;orderCount:number;newOrders:number;averageOrder:number;daily:{date:string;amount:number}[];posts:FeedPost[]};
 const statuses:Record<string,string>={CREATED:'Đã tạo',SCHEDULED:'Đã hẹn giờ',FUNDS_RESERVED:'Đã tiếp nhận',QUEUED:'Đang chờ xử lý',WAITING_PROVIDER_BALANCE:'Đang chờ xử lý',WAITING_PROVIDER_SYNC:'Đang chờ xử lý',SUBMITTING:'Đang xử lý',SUBMITTED:'Đã gửi',IN_PROGRESS:'Đang chạy',COMPLETED:'Hoàn thành',PARTIAL:'Hoàn thành một phần',CANCELED:'Đã hủy',REFUNDED:'Đã hoàn tiền',MANUAL_REVIEW:'Đang được kiểm tra',SUBMISSION_UNKNOWN:'Đang được kiểm tra',PRICE_CONFLICT:'Cần kiểm tra lại giá'};
 function SupportChannels(){
   const [channels,setChannels]=useState<{telegram:string|null;fanpage:string|null}|null>(null);
@@ -251,49 +249,7 @@ export function DashboardHome() {
             </div>
           </section>
 
-          {/* Main Announcement / Admin Post Card */}
-          <section className="smm-dash-post-card">
-            {ready && effectivePreset === 'tet' && (
-              <div className="hl-post-corner-badge" aria-hidden="true">
-                <TetEnvelopeAndCoins3D size={38} />
-              </div>
-            )}
-            {data.posts.length > 0 ? (
-              data.posts.map(post => (
-                <article className="smm-dash-post-item" key={post.id}>
-                  <div className="smm-dash-post-header">
-                    <div className="smm-dash-post-avatar">
-                      <ShieldCheck size={20} />
-                    </div>
-                    <div className="smm-dash-post-meta">
-                      <span className="smm-dash-post-author">
-                        Quản Trị Viên <span title="Ghim">📌</span>
-                      </span>
-                      <time className="smm-dash-post-date" dateTime={post.createdAt}>
-                        {new Date(post.createdAt).toLocaleDateString('vi-VN', { timeZone:'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit' })} lúc{' '}
-                        {new Date(post.createdAt).toLocaleTimeString('vi-VN', { timeZone:'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' })}
-                      </time>
-                    </div>
-                    <span className="smm-dash-post-tag">
-                      {post.kind === 'PROMOTION' ? 'Khuyến mãi' : post.kind === 'NOTICE' ? 'Thông báo' : 'Bảng tin'}
-                    </span>
-                  </div>
-                  <h3 className="smm-dash-post-title">{post.title}</h3>
-                  <AnnouncementContent content={post.content}/>
-                </article>
-              ))
-            ) : (
-              <div className="smm-dash-empty-post">
-                <div className="smm-dash-empty-icon">
-                  <Megaphone size={26} />
-                </div>
-                <p className="smm-dash-empty-title">Chưa có thông báo mới.</p>
-                <p className="smm-dash-empty-desc">
-                  Các thông báo và cập nhật chính thức từ ban quản trị sẽ xuất hiện tại đây.
-                </p>
-              </div>
-            )}
-          </section>
+          <AnnouncementFeed posts={data.posts} viewer={user} />
         </div>
 
         {/* RIGHT COLUMN: ~29% */}
