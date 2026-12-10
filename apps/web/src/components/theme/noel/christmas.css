@@ -30,9 +30,12 @@
 .christmas-flight {position:absolute;left:38%;top:6%;width:min(15%,210px)}
 .christmas-flight img {display:block;width:100%;height:auto}
 @media (prefers-reduced-motion:no-preference) {
-  .christmas-flight.moving {animation: noel-glide 12s ease-in-out infinite alternate}
+  .christmas-flight.moving {left:0;animation:noel-glide 12s linear infinite}
 }
-@keyframes noel-glide {to {transform:translate(12%,-4%)}}
+@keyframes noel-glide {
+  from {transform:translateX(-100%)}
+  to {transform:translateX(100cqw)}
+}
 .christmas-message {position:relative;padding:72px 4% 42px 7%}
 .christmas-message h2 {margin:0;color:#fff5e1;font:italic 700 clamp(38px,4.4cqw,68px)/1.12 Georgia,serif}
 .christmas-message em {font:600 1em/1.1 'Dancing Script',cursive;color:#ffdf92;text-shadow:0 0 12px #f69e3c}
