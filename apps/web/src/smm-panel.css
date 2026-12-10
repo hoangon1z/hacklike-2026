@@ -1602,48 +1602,14 @@
   place-items: center;
 }
 
-.smm-yt-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: #EF4444;
-  color: #FFFFFF;
-  text-decoration: none;
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 6px;
-  transition: opacity 0.15s ease;
-}
-
-.smm-yt-badge:hover {
-  opacity: 0.9;
-}
-
-.smm-yt-play {
-  font-size: 10px;
-}
-
-.smm-video-body {
-  padding: 16px;
-}
-
-.smm-video-ratio {
-  position: relative;
+.smm-video-body { padding: 16px; }
+.smm-guide-video {
+  display: block;
   width: 100%;
-  padding-bottom: 56.25%; /* 16:9 */
-  background: #000000;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #000;
   border-radius: 10px;
-  overflow: hidden;
-}
-
-.smm-video-ratio iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
 }
 
 /* Notice Card Body */

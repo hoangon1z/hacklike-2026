@@ -129,7 +129,7 @@ const serviceType = (service: Service) => {
     ["Like / Cảm xúc", ["like", "cảm xúc", "reaction"]],
     ["Theo dõi", ["follow", "follower", "theo dõi"]],
     ["Lượt xem", ["view", "mắt live", "lượt xem"]],
-    ["Bình luận", ["comment", "bình luận"]],
+    ["Bình luận", ["comment", "bình luận", "cmt"]],
     ["Chia sẻ", ["share", "chia sẻ"]],
     ["Thành viên", ["member", "thành viên", "subscribers"]],
     ["Lưu bài", ["save", "lưu bài"]],
@@ -1122,7 +1122,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
 
           {/* RIGHT Column (28%) */}
           <div className="smm-sidebar-column">
-            <HelpVideoCard />
+            {selected && (customComments || serviceType(selected) === "Bình luận") && <HelpVideoCard />}
             <NoticeCard
               serviceDescription={serviceDescription}
               orderSupport={orderSupport}

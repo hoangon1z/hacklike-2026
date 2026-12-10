@@ -1,36 +1,18 @@
-import React from 'react';
 import { Play } from 'lucide-react';
 
-export function HelpVideoCard({ videoUrl = 'https://www.youtube.com/embed/dQw4w9WgXcQ' }: { videoUrl?: string }) {
+export function HelpVideoCard() {
   return (
-    <div className="smm-card smm-side-card">
+    <section className="smm-card smm-side-card" aria-label="Hướng dẫn đặt dịch vụ bình luận">
       <div className="smm-side-card-header">
         <div className="smm-side-card-title">
-          <span className="smm-icon-circle blue">
-            <Play size={14} fill="currentColor" />
-          </span>
-          <b>Video hướng dẫn</b>
+          <span className="smm-icon-circle blue" aria-hidden="true"><Play size={14} fill="currentColor" /></span>
+          <b>Hướng dẫn đặt dịch vụ bình luận</b>
         </div>
-        <a
-          href="https://www.youtube.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="smm-yt-badge"
-        >
-          <span className="smm-yt-play">▶</span>
-          <span>Xem trên YouTube</span>
-        </a>
       </div>
       <div className="smm-video-body">
-        <div className="smm-video-ratio">
-          <iframe
-            src={videoUrl}
-            title="Video hướng dẫn tạo đơn"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
+        <video className="smm-guide-video" aria-label="Video hướng dẫn đặt dịch vụ bình luận"
+          controls playsInline preload="none" src="/guides/commenthuongdan.mp4" />
       </div>
-    </div>
+    </section>
   );
 }
