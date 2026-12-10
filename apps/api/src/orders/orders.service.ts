@@ -2,10 +2,10 @@ import { ConflictException, Injectable } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Prisma, OrderStatus } from "@prisma/client";
 import { Queue } from "bullmq";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { WalletsService } from "../wallets/wallets.service";
-import { CreateOrderDto } from "./dto/create-order.dto";
+import { CreateOrderDto, CreateOrderBatchDto, OrderSettingsDto } from "./dto/create-order.dto";
 import { DomainError } from "../shared/domain-error";
 
 @Injectable()
@@ -23,7 +23,49 @@ export class OrdersService {
     const existing = await this.prisma.order.findUnique({
       where: { idempotencyKey },
     });
-    if (existing) return existing;
+    if (existing) {
+      if (existing.userId !== userId || existing.batchId) throw new ConflictException();
+      return existing;
+    }
+    const order = await this.prisma.$transaction(async tx => {
+      const quote = await this.quote(tx, dto);
+      return this.insertOrder(tx, userId, dto.link, dto.quantity, idempotencyKey, quote);
+    });
+    await this.queue.add("submit", { orderId: order.id }, { jobId: `submit-${order.id}`, attempts: 1, removeOnComplete: 1000 });
+    return order;
+  }
+
+  async createBatch(userId: string, key: string, dto: CreateOrderBatchDto) {
+    if (!/^[a-f0-9-]{36}$/i.test(key)) throw new ConflictException('Invalid batch key');
+    const id = 'LOT-' + createHash('sha256').update(userId + '/' + key).digest('hex').slice(0, 24);
+    const requestHash = createHash('sha256').update(JSON.stringify([
+      dto.serviceId, dto.links, dto.quantity, dto.comments ?? '', dto.scheduledAt ?? '', dto.expectedRate,
+    ])).digest('hex');
+    const fields = { publicId: true, link: true, quantity: true, chargeAmount: true, status: true } as const;
+    return this.prisma.$transaction(async tx => {
+      // Serialize concurrent purchases and retries on the same wallet before reading the batch.
+      await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${userId} FOR UPDATE`;
+      const previous = await tx.orderBatch.findUnique({ where: { id } });
+      if (previous) {
+        if (previous.requestHash !== requestHash) throw new ConflictException('Batch contents changed');
+      } else {
+        const quote = await this.quote(tx, dto);
+        if (!quote.service.sellingRate.eq(dto.expectedRate))
+          throw new DomainError("SERVICE_PRICE_UPDATED", "service.price_updated", 409);
+        const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
+        if (wallet.balance.sub(wallet.reserved).lt(quote.charge.mul(dto.links.length)))
+          throw new DomainError("INSUFFICIENT_BALANCE", "wallet.insufficient_balance", 409);
+        await tx.orderBatch.create({ data: { id, requestHash } });
+        for (const link of dto.links)
+          await this.insertOrder(tx, userId, link, dto.quantity, randomUUID(), quote, id);
+      }
+      // Each committed order has its own durable ORDER_CREATED outbox event.
+      const orders = await tx.order.findMany({ where: { batchId: id, userId }, select: fields, orderBy: { id: 'asc' } });
+      return { batchId: id, orders };
+    }, { timeout: 30000, maxWait: 10000 });
+  }
+
+  private async quote(tx: Prisma.TransactionClient, dto: OrderSettingsDto) {
     const scheduledAt = dto.scheduledAt ? new Date(dto.scheduledAt) : null;
     if (scheduledAt && scheduledAt.getTime() < Date.now() + 30_000)
       throw new DomainError(
@@ -37,7 +79,6 @@ export class OrdersService {
         "order.schedule_too_far",
         422,
       );
-    const order = await this.prisma.$transaction(async (tx) => {
       const service = await tx.service.findFirst({
         where: {
           id: dto.serviceId,
@@ -86,6 +127,14 @@ export class OrdersService {
         .mul(dto.quantity)
         .div(1000)
         .toDecimalPlaces(2, Prisma.Decimal.ROUND_UP);
+      return { service, charge, cost, scheduledAt, comments: customComments ? commentLines.join("\n") : null };
+  }
+
+  private async insertOrder(
+    tx: Prisma.TransactionClient, userId: string, link: string, quantity: number, idempotencyKey: string,
+    quote: Awaited<ReturnType<OrdersService['quote']>>, batchId?: string,
+  ) {
+      const { service, charge, cost, scheduledAt, comments } = quote;
       const publicId = `SVN-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 5).toUpperCase()}`;
       const created = await tx.order.create({
         data: {
@@ -93,9 +142,7 @@ export class OrdersService {
           userId,
           serviceId: service.id,
           idempotencyKey,
-          link: dto.link,
-          quantity: dto.quantity,
-          comments: customComments ? commentLines.join("\n") : null,
+          link, quantity, comments, batchId,
           providerRateSnapshot: service.providerRate,
           sellingRateSnapshot: service.sellingRate,
           costAmount: cost,
@@ -127,13 +174,6 @@ export class OrdersService {
         },
       });
       return created;
-    });
-    await this.queue.add(
-      "submit",
-      { orderId: order.id },
-      { jobId: `submit-${order.id}`, attempts: 1, removeOnComplete: 1000 },
-    );
-    return order;
   }
   get(userId: string, publicId: string) {
     return this.prisma.order.findFirstOrThrow({
@@ -163,6 +203,7 @@ export class OrdersService {
       ...(trimmedSearch
         ? {
             OR: [
+              { batchId: { equals: trimmedSearch } },
               { publicId: { contains: trimmedSearch, mode: "insensitive" } },
               { link: { contains: trimmedSearch, mode: "insensitive" } },
               { comments: { contains: trimmedSearch, mode: "insensitive" } },

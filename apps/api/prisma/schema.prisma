@@ -259,11 +259,19 @@ model ServicePriceHistory {
   @@index([serviceId, createdAt])
 }
 
+model OrderBatch {
+  id String @id
+  requestHash String
+  orders Order[]
+}
+
 model Order {
   id String @id @default(cuid())
   publicId String @unique
   userId String
   serviceId String
+  batchId String?
+  batch OrderBatch? @relation(fields: [batchId], references: [id])
   providerOrderId String?
   idempotencyKey String @unique
   link String
@@ -286,6 +294,7 @@ model Order {
   attempts OrderSubmissionAttempt[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  @@index([batchId])
   @@unique([providerOrderId])
   @@index([status, nextRetryAt, createdAt])
   @@index([status, scheduledAt])

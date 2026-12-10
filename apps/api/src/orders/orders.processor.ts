@@ -229,14 +229,18 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
         entityType: "ORDER", entityId: orderId, action: "ORDER_AUTO_RETRY_TEMPORARY_REJECTION",
       } }) : 0;
       const retryTemporary = temporary && temporaryRetries < 5;
-      const status = balance ? "WAITING_PROVIDER_BALANCE" : notSent || retryTemporary ? "WAITING_PROVIDER_SYNC"
+      const cancelBatchOrder = !!current.batchId && rejected && !balance && !temporary && !notSent;
+      if (cancelBatchOrder) {
+        await this.wallets.release(tx, current.userId, current.chargeAmount, orderId, "Nguồn từ chối đơn trong lô");
+      }
+      const status = cancelBatchOrder ? "CANCELED" : balance ? "WAITING_PROVIDER_BALANCE" : notSent || retryTemporary ? "WAITING_PROVIDER_SYNC"
         : rejected ? "MANUAL_REVIEW" : "SUBMISSION_UNKNOWN";
       const safeCode = temporary ? retryTemporary ? "PROVIDER_TEMPORARY_REJECTION" : "PROVIDER_TEMPORARY_RETRY_LIMIT" : code;
       const delay = retryTemporary ? Math.min(180_000 * 2 ** temporaryRetries, 1_800_000) : 180_000;
       const nextRetryAt = rejected && !balance && !retryTemporary ? null : new Date(Date.now() + delay);
       await tx.order.update({where:{id:orderId},data:{
         status, nextRetryAt,
-        publicMessage: retryTemporary ? "Nguồn đang tạm quá tải. Hệ thống sẽ tự động gửi lại, bạn không cần tạo đơn mới."
+        publicMessage: cancelBatchOrder ? "Nguồn từ chối đơn. Tiền giữ cho riêng đơn này đã được giải phóng." : retryTemporary ? "Nguồn đang tạm quá tải. Hệ thống sẽ tự động gửi lại, bạn không cần tạo đơn mới."
           : duplicate ? "Nguồn từ chối vì link này đang có đơn chưa hoàn thành. Vui lòng chờ đơn trước hoàn thành hoặc liên hệ hỗ trợ để hủy đơn và trả tiền giữ."
           : balance || notSent ? "Đơn đã được tiếp nhận và đang chờ xử lý."
           : "Đơn đang được kiểm tra. Bạn không cần tạo lại đơn.",

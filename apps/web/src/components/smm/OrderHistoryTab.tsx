@@ -18,6 +18,7 @@ import { formatVND } from "../../utils/formatVND";
 export interface OrderRecord {
   id: string;
   publicId: string;
+  batchId?: string | null;
   link: string;
   quantity: number;
   comments: string | null;
@@ -38,6 +39,7 @@ export interface OrderRecord {
 
 interface OrderHistoryTabProps {
   activeGroup?: string;
+  initialSearch?: string;
   onNewOrderClick?: () => void;
 }
 
@@ -54,14 +56,14 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "MANUAL_REVIEW", label: "Đang kiểm tra" },
 ];
 
-export function OrderHistoryTab({ activeGroup, onNewOrderClick }: OrderHistoryTabProps) {
+export function OrderHistoryTab({ activeGroup, initialSearch = "", onNewOrderClick }: OrderHistoryTabProps) {
   const [items, setItems] = useState<OrderRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [status, setStatus] = useState("ALL");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -168,8 +170,11 @@ export function OrderHistoryTab({ activeGroup, onNewOrderClick }: OrderHistoryTa
         return <span className="smm-hist-badge badge-completed">Đã xong</span>;
       case "IN_PROGRESS":
         return <span className="smm-hist-badge badge-running">Đang chạy</span>;
-      case "SUBMITTED":
+      case "SUBMISSION_UNKNOWN":
+        return <span className="smm-hist-badge badge-error">Chờ đối soát</span>;
       case "SUBMITTING":
+        return <span className="smm-hist-badge badge-processing">Đang gửi</span>;
+      case "SUBMITTED":
         return <span className="smm-hist-badge badge-processing">Đã gửi đơn</span>;
       case "QUEUED":
       case "FUNDS_RESERVED":
@@ -245,7 +250,7 @@ export function OrderHistoryTab({ activeGroup, onNewOrderClick }: OrderHistoryTa
           <input
             type="text"
             className="smm-hist-search-input"
-            placeholder="Tìm theo mã đơn, UID, nội dung..."
+            placeholder="Tìm theo mã đơn, mã lô, UID, nội dung..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -379,6 +384,7 @@ export function OrderHistoryTab({ activeGroup, onNewOrderClick }: OrderHistoryTa
                       <span className="smm-hist-order-id" title={order.publicId}>
                         {order.publicId}
                       </span>
+                      {order.batchId && <button className="order-batch-link" title={order.batchId} onClick={() => setSearch(order.batchId!)}>Lô {order.batchId.slice(-8)}</button>}
                     </td>
 
                     {/* TRẠNG THÁI */}

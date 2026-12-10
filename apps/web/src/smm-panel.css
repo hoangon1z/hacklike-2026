@@ -2484,3 +2484,8 @@
 .smm-service-matches {position:absolute;inset:calc(100% + 5px) 0 auto;display:grid;max-height:50vh;overflow:auto;padding:6px;background:white;border:1px solid #d4dfda;border-radius:12px;box-shadow:0 8px 24px #16332c22}
 .smm-service-matches :is(a,span) {padding:9px 12px;color:#193f38;text-decoration:none}
 .smm-service-matches a:is(:hover,:focus-visible) {background:#e6f0e9}
+.batch-summary,.batch-receipt {display:grid;gap:8px;padding:16px;border:1px solid #cbdcd1;border-radius:12px;background:#f5faf6;color:#204737}
+.batch-receipt {margin-bottom:16px;justify-items:start}
+.batch-receipt ul {width:100%;max-height:260px;overflow:auto;padding:0 0 0 20px;margin:0}
+.batch-receipt li small {display:block;overflow-wrap:anywhere}
+.order-batch-link {display:block;border:0;background:transparent;color:#286247;cursor:pointer;padding:2px}

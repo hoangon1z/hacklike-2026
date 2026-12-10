@@ -8,7 +8,7 @@ import {
   Post,
   Query,
 } from "@nestjs/common";
-import { CreateOrderDto } from "./dto/create-order.dto";
+import { CreateOrderDto, CreateOrderBatchDto } from "./dto/create-order.dto";
 import { OrdersService } from "./orders.service";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { AuthUser } from "../auth/auth.types";
@@ -24,6 +24,13 @@ export class OrdersController {
       success: true,
       data: await this.orders.create(user.sub, key ?? "", dto),
     };
+  }
+  @Post('batch') async createBatch(
+    @Body() dto: CreateOrderBatchDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return { success: true, data: await this.orders.createBatch(user.sub, key ?? '', dto) };
   }
   @Get() async list(
     @CurrentUser() user: AuthUser,

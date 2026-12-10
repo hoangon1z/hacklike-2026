@@ -1,5 +1,5 @@
 import {
-  IsInt,
+  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsNumber, IsInt,
   IsISO8601,
   IsOptional,
   IsString,
@@ -7,10 +7,21 @@ import {
   Min,
   MaxLength,
 } from "class-validator";
-export class CreateOrderDto {
+export class OrderSettingsDto {
   @IsString() serviceId!: string;
-  @IsUrl({ require_protocol: true }) link!: string;
   @IsInt() @Min(1) quantity!: number;
   @IsOptional() @IsString() @MaxLength(100000) comments?: string;
   @IsOptional() @IsISO8601() scheduledAt?: string;
+}
+
+export class CreateOrderDto extends OrderSettingsDto {
+  @IsUrl({ require_protocol: true }) link!: string;
+}
+
+export class CreateOrderBatchDto extends OrderSettingsDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @ArrayUnique()
+  @MaxLength(4096, { each: true })
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true }, { each: true })
+  links!: string[];
+  @IsNumber() @Min(0) expectedRate!: number;
 }
