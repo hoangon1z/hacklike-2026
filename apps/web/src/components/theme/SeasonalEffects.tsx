@@ -167,7 +167,7 @@ function createParticle(
   };
 }
 
-export function SeasonalEffectsOverlay() {
+export function SeasonalEffectsOverlay({ showGarland = true }: { showGarland?: boolean } = {}) {
   const { effectivePreset, effectiveAnimation } = useSiteTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -377,7 +377,7 @@ export function SeasonalEffectsOverlay() {
           }}
         />
       )}
-      {effectivePreset === 'noel' && (
+      {showGarland && effectivePreset === 'noel' && (
         <div className="hl-noel-garland" aria-hidden="true">
           {Array.from({ length: 18 }, (_, idx) => (
             <span

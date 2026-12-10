@@ -290,7 +290,7 @@ function Shell({
 
   return (
     <div className={admin ? "shell admin-shell" : "shell customer-shell"}>
-      {!admin && effectivePreset !== 'noel' && <SeasonalEffectsOverlay />}
+      {!admin && (effectivePreset !== 'noel' || location.pathname === '/dashboard') && <SeasonalEffectsOverlay showGarland={false} />}
       {!admin && (
         <AppSidebar
           open={open}
