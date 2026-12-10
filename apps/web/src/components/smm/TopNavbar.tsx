@@ -1,3 +1,5 @@
+import type { SessionUser } from '../../api';
+import { UserAvatar } from '../../UserAvatar';
 import React, { useState, useRef, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Search, Settings, Bell, ChevronDown, Menu, User, Wallet, ClipboardList, LogOut } from 'lucide-react';
@@ -8,6 +10,7 @@ interface TopNavbarProps {
   breadcrumbPlatform?: string;
   breadcrumbGroup?: string;
   user: {
+    avatar?: SessionUser['avatar'];
     displayName: string;
     email: string;
     wallet?: { balance: string; reserved: string };
@@ -177,7 +180,7 @@ export function TopNavbar({
             title="Tài khoản cá nhân"
           >
             <div className="smm-header-user-avatar">
-              <span>{initials}</span>
+              <UserAvatar avatar={user?.avatar} initials={initials} />
             </div>
             <span className="smm-header-username">{truncatedUser || 'Tài khoản'}</span>
             <ChevronDown
@@ -192,7 +195,7 @@ export function TopNavbar({
               {/* Header profile info */}
               <div className="smm-dropdown-header">
                 <div className="smm-dropdown-avatar">
-                  <span>{initials}</span>
+                  <UserAvatar avatar={user?.avatar} initials={initials} />
                 </div>
                 <div className="smm-dropdown-user-info">
                   <div className="smm-dropdown-name" title={username}>

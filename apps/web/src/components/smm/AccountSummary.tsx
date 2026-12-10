@@ -1,9 +1,12 @@
+import type { SessionUser } from '../../api';
+import { UserAvatar } from '../../UserAvatar';
 import React from 'react';
 import { DollarSign, CreditCard, CheckCircle2, ShieldAlert, ChevronDown } from 'lucide-react';
 import { formatVND } from '../../utils/formatVND';
 
 interface AccountSummaryProps {
   user: {
+    avatar?: SessionUser['avatar'];
     displayName: string;
     email: string;
     wallet?: {
@@ -43,7 +46,7 @@ export function AccountSummary({
         {/* Profile Card */}
         <div className="smm-summary-card smm-profile-card">
           <div className="smm-avatar-circle">
-            <span className="smm-avatar-text">{initials}</span>
+            <UserAvatar avatar={user?.avatar} initials={initials} />
           </div>
           <div className="smm-profile-info">
             <div className="smm-profile-name-row">

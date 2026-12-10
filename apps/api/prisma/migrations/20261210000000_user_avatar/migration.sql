@@ -1,0 +1,5 @@
+CREATE TABLE "UserAvatar" (
+  "userId" TEXT PRIMARY KEY REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "version" TEXT NOT NULL,
+  "image" BYTEA NOT NULL
+);

@@ -76,11 +76,19 @@ enum DepositStatus {
   REJECTED
 }
 
+model UserAvatar {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version String
+  image Bytes
+}
+
 model User {
   id String @id @default(cuid())
   email String @unique
   passwordHash String
   passwordChangeRequired Boolean @default(false)
+  avatar UserAvatar?
   legacyImport LegacyUserImport?
   tokenVersion Int @default(0)
   displayName String

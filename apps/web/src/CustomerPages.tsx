@@ -1,3 +1,4 @@
+import { UserAvatar } from './UserAvatar';
 import {formatVND} from './utils/formatVND';
 import { AnnouncementContent } from './AnnouncementContent';
 import { AnnouncementEditor } from './AnnouncementEditor';
@@ -188,7 +189,7 @@ export function DashboardHome() {
             <div className="smm-dash-account-top">
               {ready && effectivePreset === 'noel' && <span className="noel-account-scene" aria-hidden="true" />}
               <div className="smm-dash-avatar" aria-hidden="true">
-                {initials}
+                <UserAvatar avatar={user?.avatar} initials={initials} />
               </div>
               <div className="smm-dash-user-info">
                 <div className="smm-dash-user-row">
@@ -471,6 +472,30 @@ export function ProfilePage() {
     loadUser();
   }, []);
 
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarMessage, setAvatarMessage] = useState('');
+  async function changeAvatar(file?: File) {
+    if (!file || avatarBusy) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarMessage('Vui lòng chọn ảnh tối đa 5 MB.');
+      return;
+    }
+    setAvatarBusy(true);
+    setAvatarMessage('');
+    const form = new FormData();
+    form.append('image', file);
+    try {
+      const avatar = await api<{version: string}>('/account/avatar', { method: 'POST', body: form });
+      setUser(current => current && { ...current, avatar });
+      window.dispatchEvent(new Event('profile-updated'));
+      setAvatarMessage('Đã cập nhật ảnh đại diện.');
+    } catch {
+      setAvatarMessage('Chưa thể lưu ảnh. Vui lòng thử lại với ảnh JPG, PNG hoặc WebP.');
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
   async function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
@@ -555,9 +580,21 @@ export function ProfilePage() {
         <aside className="profile-sidebar-card">
           <div className="profile-avatar-wrap">
             <div className="profile-avatar-circle" aria-hidden="true">
-              {initials}
+              <UserAvatar avatar={user?.avatar} initials={initials} />
             </div>
           </div>
+
+          <label className="avatar-picker">
+            <span>{avatarBusy ? 'Đang tải ảnh…' : 'Đổi ảnh đại diện'}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy || !user}
+              onChange={event => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                void changeAvatar(file);
+              }} />
+          </label>
+          <small>JPG, PNG hoặc WebP · Tối đa 5 MB</small>
+          <div role="status">{avatarMessage}</div>
 
           <div className="profile-identity">
             <h2 className="profile-card-name">{user?.displayName || '...'}</h2>

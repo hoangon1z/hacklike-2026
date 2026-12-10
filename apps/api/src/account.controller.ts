@@ -1,4 +1,7 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { randomUUID } from 'node:crypto';
+const sharp: typeof import('sharp').default = require('sharp');
+import { BadRequestException, Header, NotFoundException, StreamableFile, UploadedFile, UseInterceptors, Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { IsBoolean, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 import { compare, hash } from 'bcryptjs';
 import { UserRole } from '@prisma/client';
@@ -46,6 +49,38 @@ export class AccountController {
     for(const row of chartRows){const bucket=daily.find(x=>x.date===new Date(row.createdAt.getTime()+offset).toISOString().slice(0,10));if(bucket)bucket.amount-=Number(row.amount);}
     return {success:true,data:{totalDeposited:Number(deposits._sum.amount??0)+Number(legacy?.historicalDeposited??0),historicalDeposited:Number(legacy?.historicalDeposited??0),totalSpent:spending,orderCount:count,newOrders:recent,averageOrder:captures._count?spending/captures._count:0,daily,posts}};
   }
+  @Post('avatar')
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 } }))
+  async uploadAvatar(@CurrentUser() user: AuthUser, @UploadedFile() file?: { buffer: Buffer }) {
+    if (!file) throw new BadRequestException('INVALID_IMAGE');
+    let image: Buffer;
+    try {
+      const decoder = sharp(file.buffer, { limitInputPixels: 20_000_000 });
+      const info = await decoder.metadata();
+      if (!['jpeg', 'png', 'webp'].includes(info.format || '') || (info.pages || 1) > 1)
+        throw new Error('Unsupported image');
+      image = await decoder.rotate().resize(256, 256, { fit: 'cover' }).webp({ quality: 85 }).toBuffer();
+    } catch {
+      throw new BadRequestException('INVALID_IMAGE');
+    }
+    const avatar = { version: randomUUID(), image: new Uint8Array(image) };
+    const data = await this.db.userAvatar.upsert({
+      where: { userId: user.sub }, update: avatar, create: { userId: user.sub, ...avatar },
+      select: { version: true },
+    });
+    return { success: true, data };
+  }
+
+  @Get('avatar/:version')
+  @Header('Cache-Control', 'private, no-store')
+  async avatar(@CurrentUser() user: AuthUser, @Param('version') version: string) {
+    const avatar = await this.db.userAvatar.findFirst({
+      where: { userId: user.sub, version }, select: { image: true },
+    });
+    if (!avatar) throw new NotFoundException();
+    return new StreamableFile(Buffer.from(avatar.image), { type: 'image/webp' });
+  }
+
   @Patch('profile') async profile(@CurrentUser() user: AuthUser,@Body() dto: ProfileDto) {
     if(!dto.displayName.trim())throw new DomainError('INVALID_PROFILE','profile.invalid',422);
     return {success:true,data:await this.db.user.update({where:{id:user.sub},data:{displayName:dto.displayName.trim()},select:{id:true,email:true,displayName:true}})};

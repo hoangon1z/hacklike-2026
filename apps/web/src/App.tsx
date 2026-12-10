@@ -1,3 +1,4 @@
+import { UserAvatar } from './UserAvatar';
 import { useDepositMonitor, DepositRecord } from './useDepositMonitor';
 import { CryptoWalletSettings } from './CryptoWalletSettings';
 import { DepositTxId } from './DepositTxId';
@@ -410,7 +411,7 @@ function Shell({
         </nav>
 
         <div className="side-foot">
-          <div className="avatar">{initials}</div>
+          <div className="avatar"><UserAvatar avatar={currentUser.avatar} initials={initials} /></div>
           <div className="user-info">
             <b>{user.displayName}</b>
             <span>
@@ -456,7 +457,7 @@ function Shell({
               <Bell size={17} />
               {unreadNotifications > 0 && <i />}
             </NavLink>
-            <NavLink to="/profile" className="mini-avatar" title="Hồ sơ tài khoản">{initials}</NavLink>
+            <NavLink to="/profile" className="mini-avatar" title="Hồ sơ tài khoản"><UserAvatar avatar={currentUser.avatar} initials={initials} /></NavLink>
           </div>
         </header>
         ) : (
