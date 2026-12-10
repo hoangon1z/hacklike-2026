@@ -1,3 +1,4 @@
+import { ChristmasProfileHeader } from './components/theme/noel/ChristmasProfileHeader';
 import { UserAvatar } from './UserAvatar';
 import {formatVND} from './utils/formatVND';
 import { AnnouncementContent } from './AnnouncementContent';
@@ -123,7 +124,6 @@ export function DashboardHome() {
             <div className="smm-dash-left">
               <div className="smm-dash-account-card">
                 <div className="smm-dash-account-top">
-              {ready && effectivePreset === 'noel' && <span className="noel-account-scene" aria-hidden="true" />}
                   <div className="smm-dash-skeleton-avatar" />
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
                     <div className="smm-skeleton-line tall" style={{ width: 180 }} />
@@ -186,32 +186,35 @@ export function DashboardHome() {
                 <TetBlossom3D size={62} variant="dao" className="hl-card-ornament-b" />
               </div>
             )}
-            <div className="smm-dash-account-top">
-              {ready && effectivePreset === 'noel' && <span className="noel-account-scene" aria-hidden="true" />}
-              <div className="smm-dash-avatar" aria-hidden="true">
-                <UserAvatar avatar={user?.avatar} initials={initials} />
-              </div>
-              <div className="smm-dash-user-info">
-                <div className="smm-dash-user-row">
-                  <h1 className="smm-dash-username">{user.displayName}</h1>
-                  {isVerified && (
-                    <span className="smm-dash-verified-badge" title="Tài khoản đã kích hoạt">
-                      <Check size={11} strokeWidth={3.5} />
+            {ready && effectivePreset === 'noel' ? (
+              <ChristmasProfileHeader user={user} role={role} initials={initials} />
+            ) : (
+              <div className="smm-dash-account-top">
+                <div className="smm-dash-avatar" aria-hidden="true">
+                  <UserAvatar avatar={user?.avatar} initials={initials} />
+                </div>
+                <div className="smm-dash-user-info">
+                  <div className="smm-dash-user-row">
+                    <h1 className="smm-dash-username">{user.displayName}</h1>
+                    {isVerified && (
+                      <span className="smm-dash-verified-badge" title="Tài khoản đã kích hoạt">
+                        <Check size={11} strokeWidth={3.5} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="smm-dash-user-sub">
+                    <span className="smm-dash-meta-item">
+                      <Mail size={13} />
+                      <span>{user.email}</span>
                     </span>
-                  )}
-                </div>
-                <div className="smm-dash-user-sub">
-                  <span className="smm-dash-meta-item">
-                    <Mail size={13} />
-                    <span>{user.email}</span>
-                  </span>
-                  <span className="smm-dash-meta-item smm-dash-role-badge">
-                    <UserRound size={13} />
-                    <span>{role}</span>
-                  </span>
+                    <span className="smm-dash-meta-item smm-dash-role-badge">
+                      <UserRound size={13} />
+                      <span>{role}</span>
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             <hr className="smm-dash-divider" />
 

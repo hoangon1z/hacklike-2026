@@ -50,9 +50,6 @@ html[data-theme=noel] .smm-search-input::placeholder {color:#dae7e4}
 html[data-theme=noel] .home-dashboard :is(.smm-dash-account-card,.smm-dash-post-card,.smm-dash-card) {position:relative;background-color:#fffdfa;border:2px solid white;border-radius:24px;box-shadow:0 5px 18px #15372e29}
 html[data-theme=noel] .smm-dash-account-card::after,html[data-theme=noel] .smm-dash-account-card::before {display:none}
 html[data-theme=noel] .smm-dash-account-top {background:linear-gradient(110deg,#fff4ea,#f1e7eb 70%,#e3eced);min-height:140px;padding-right:24%}
-.noel-account-scene {position:absolute;inset:4px 1% 0 auto;width:24%;pointer-events:none;background:url('/themes/noel-2027/reindeer-animated.svg') left bottom / 55% auto no-repeat,url('/themes/noel-2027/gifts.webp') right bottom / contain no-repeat}
-html[data-theme=noel] .smm-dash-avatar {position:relative;border-radius:50%;background:#fff0ce;color:#791521;width:90px;height:90px}
-html[data-theme=noel] .smm-dash-avatar::after {content:'';position:absolute;left:50%;top:-28%;width:76%;height:52%;transform:translateX(-50%) rotate(-12deg);background:url('/themes/noel-2027/hat.webp') center / contain no-repeat;pointer-events:none}
 html[data-theme=noel] .smm-dash-metrics {padding:16px;gap:12px;background:#fffdfb}
 html[data-theme=noel] .smm-dash-metric {padding:16px 10px;border-radius:16px;background:#edf4e6}
 html[data-theme=noel] .smm-dash-metric:nth-child(2) {background:#faeaeb}
@@ -77,11 +74,6 @@ html[data-theme=noel] .smm-dash-activity-date {color:#971d22}
   .christmas-flight {width:28%;left:40%;z-index:1}
   html[data-theme=noel] .smm-top-header {height:60px}
   html[data-theme=noel] .smm-dash-account-top {padding:24px 16px}
-  .noel-account-scene {display:none}
-  html[data-theme=noel] .smm-dash-avatar {width:60px;height:60px}
-}
-@media(prefers-reduced-motion:reduce) {
-  .noel-account-scene {background-image:url('/themes/noel-2027/gifts.webp');background-position:right bottom;background-size:contain}
 }
 html[data-theme=noel] .customer-shell:has(.home-dashboard) > main {background:linear-gradient(164deg,#34594f,#d9e1d8 75%)}
 html[data-theme=noel] .smm-dash-btn-center {position:absolute;right:18px;top:30px;margin:0}

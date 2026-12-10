@@ -1,0 +1,52 @@
+.christmas-profile {
+  container-type:inline-size; position:relative; isolation:isolate; overflow:hidden;
+  border:2px solid #fffdf8; border-radius:22px;
+  background:radial-gradient(ellipse at 25% 28%,#fffcf5 0%,transparent 60%),linear-gradient(111deg,#eee2d3,#fffaf3 42%,#edf0e7 76%,#c8d8ca);
+  color:#123d2e;
+}
+.christmas-profile-art {position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.christmas-profile-art::before {
+  content:'';position:absolute;inset:0;opacity:.8;
+  background:radial-gradient(circle at 9% 19%,#fff 0 1px,transparent 5px),radial-gradient(circle at 72% 58%,#fffdf3 0 2px,transparent 7px),radial-gradient(circle at 43% 84%,#fff8dd 0 2px,transparent 9px);
+  background-size:153px 138px,225px 167px,327px 203px;
+}
+.christmas-profile-art img {position:absolute;display:block;object-fit:contain}
+.christmas-profile-art .profile-snowbank {width:100%;height:20%;bottom:-3%;object-fit:fill;opacity:.93}
+.profile-chalet {right:-.6%;bottom:-1%;width:31%;height:65%;object-position:right bottom}
+.profile-parcels {right:13%;bottom:1%;width:12%;height:22%;object-position:center bottom}
+.profile-pine-bow {right:-.6%;top:-2%;width:34%;height:47%;object-position:right top;transform-origin:90% 0}
+.profile-window-light {position:absolute;right:10%;bottom:14%;width:8%;height:11%;background:radial-gradient(ellipse,#ffc76870,transparent 70%);mix-blend-mode:screen}
+.profile-snowfall {position:absolute;inset:-40px 0 0;background:radial-gradient(circle at 17% 11%,white 0 1px,transparent 2px),radial-gradient(circle at 67% 43%,#fffe 0 1.5px,transparent 3px);background-size:124px 113px,197px 149px;opacity:.68}
+.christmas-profile-content {position:relative;display:grid;grid-template-columns:23% minmax(0,1fr);align-items:center;gap:3.5%;min-height:clamp(210px,30cqw,365px);padding:4.8% 28% 4% 4%;box-sizing:border-box}
+.christmas-portrait {position:relative;align-self:center;width:clamp(97px,20cqw,260px);aspect-ratio:1;border-radius:50%;padding:clamp(3px,.45cqw,7px);background:linear-gradient(135deg,#fff3c8,#b88a36 36%,#f7d99a 68%,#ac7828);box-shadow:0 0 0 2px #fffcf5,0 7px 16px #50402a39;box-sizing:border-box;margin-top:11%}
+.christmas-portrait-photo {width:100%;height:100%;border:2px solid #fffaf0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#fffcf5,#ecdbb5);color:#245c45;font-size:clamp(25px,5cqw,65px);font-weight:750;box-sizing:border-box}
+.christmas-portrait-hat {position:absolute;right:-4%;top:-17%;width:77%;height:49%;object-fit:fill;transform:rotate(6deg);pointer-events:none;filter:drop-shadow(0 3px 2px #3323152b)}
+.christmas-identity {min-width:0;display:grid;justify-items:start;gap:clamp(6px,1.15cqw,16px);margin-left:5cqw}
+.christmas-admin-badge,.christmas-role {display:inline-flex;align-items:center;gap:.48em;max-width:100%;padding:.3em .8em;border:1px solid #d4af65;background:linear-gradient(#fffaf0,#f6dfb0);box-shadow:inset 0 0 0 1px #fff9,0 2px 4px #86632b14;color:#825518;font-weight:700}
+.christmas-admin-badge {border-radius:99px;text-transform:uppercase;letter-spacing:.055em;font-size:clamp(10px,1.55cqw,21px)}
+.christmas-admin-badge svg {fill:#b88a36}
+.christmas-role {border-radius:12px;background:linear-gradient(#fffcf5,#f9edd6);color:#704c1c;font-size:clamp(12px,1.85cqw,25px)}
+.christmas-identity svg {flex:none;width:1.12em;height:1.12em}
+.christmas-name,.christmas-email {display:flex;align-items:center;gap:.38em;min-width:0;max-width:100%}
+.christmas-name {font-size:clamp(22px,4.25cqw,60px)}
+.christmas-name h1 {margin:0;font-family:inherit;font-size:inherit;font-weight:750;line-height:1.14;letter-spacing:-.035em;color:#123d2e;overflow-wrap:anywhere}
+.christmas-name svg {width:.85em;height:.85em;fill:#308346;color:white}
+.christmas-email {font-size:clamp(13px,2cqw,26px);color:#64748b}
+.christmas-email span {overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-theme-anim=off]) .profile-snowfall {animation:profile-fall 9s linear infinite}
+  html:not([data-theme-anim=off]) .profile-window-light {animation:profile-glow 4s ease-in-out infinite alternate}
+  html:not([data-theme-anim=off]) .profile-pine-bow {animation:profile-sway 8s ease-in-out infinite alternate}
+}
+@keyframes profile-fall {from {transform:translateY(-12px);opacity:0} 20%,80% {opacity:.7} to {transform:translateY(32px);opacity:0}}
+@keyframes profile-glow {from {opacity:.35} to {opacity:1}}
+@keyframes profile-sway {from {transform:rotate(-1deg)} to {transform:rotate(1deg)}}
+@container(max-width:600px) {
+ .christmas-profile-content {min-height:225px;grid-template-columns:24% minmax(0,1fr);gap:5%;align-items:start;padding:44px 4% 52px}
+ .christmas-portrait {width:100%;margin-top:0;align-self:start}
+ .christmas-identity {margin-left:0;gap:7px}
+ .profile-pine-bow {height:38px;width:35%}
+ .profile-chalet {height:64px;width:30%}
+ .profile-parcels {height:25px;right:17%}
+ .christmas-email {font-size:13px}
+}
