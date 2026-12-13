@@ -40,3 +40,4 @@
 @media(max-width:760px){.hl-landing .hl-header{min-height:80px;padding-block:18px}.hl-landing .hl-hero{grid-template-columns:minmax(0,1fr);min-height:0;padding-block:32px 48px;gap:36px}.hl-landing .hl-hero h1{font-size:clamp(34px,7vw,48px)}.hl-landing .hl-hero-art{max-width:440px}.hl-landing .hl-section{padding-block:48px}.hl-landing .hl-platforms.hl-service-catalog{padding-block:32px 48px}.hl-landing .hl-service-grid,.hl-landing .hl-feature-grid{gap:16px}.hl-landing .hl-care{padding:24px;border-radius:16px}.hl-landing .hl-bottom-cta{padding:28px;border-radius:18px;gap:24px;margin-bottom:32px}.hl-landing .hl-footer{padding-block:24px 32px}}
 
 .hl-brand .brand-hat-badge{width:35%;height:auto;top:-3%;right:1%}
+.hl-footer nav{flex-wrap:wrap;row-gap:10px}

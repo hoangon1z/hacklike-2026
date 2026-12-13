@@ -1,4 +1,5 @@
-import { parseOrderLinks, chargePerOrder, type PendingBatch, type BatchReceipt } from './orderBatch';
+import { AdminBlog } from './AdminBlog';
+import { parseOrderLinks, chargePerOrder, planQuantities, type PendingBatch, type BatchReceipt } from './orderBatch';
 import { UserAvatar } from './UserAvatar';
 import { useDepositMonitor, DepositRecord } from './useDepositMonitor';
 import { CryptoWalletSettings } from './CryptoWalletSettings';
@@ -280,6 +281,7 @@ function Shell({
     ["/admin/system", "Hệ thống", ShieldCheck],
     ["/admin/settings", "Cấu hình", Settings],
     ["/admin/announcements", "Bảng tin & khuyến mãi", BookOpen],
+    ["/admin/blog", "Blog & SEO", BookOpen],
     ["/admin/audits", "Nhật ký quản trị", ShieldCheck],
   ];
 
@@ -518,6 +520,7 @@ function AdminRoutes() {
       <Route path="system" element={<SystemHealth />} />
       <Route path="settings" element={<SettingsPage />} />
       <Route path="announcements" element={<AdminAnnouncements />} />
+      <Route path="blog" element={<AdminBlog />} />
       <Route path="*" element={<Navigate to="/admin" />} />
     </Routes>
   );
@@ -601,7 +604,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
   const [pendingBatch, setPendingBatch] = useState<PendingBatch | null>(() => {
     try { return JSON.parse(sessionStorage.getItem(pendingKey) || 'null'); } catch { return null; }
   });
-  const [batchReceipt, setBatchReceipt] = useState<BatchReceipt | null>(null);
+  const [batchReceipt, setBatchReceipt] = useState<(BatchReceipt & { singlePost: boolean; scheduled: boolean }) | null>(null);
   const submitting = useRef(false);
   const batch = parseOrderLinks(batchText);
   const [notes, setNotes] = useState("");
@@ -731,16 +734,15 @@ function OrderPage({ user }: { user?: SessionUser }) {
   descriptionDocument.querySelectorAll("style,script").forEach(node => node.remove());
   const serviceDescription = descriptionDocument.body.textContent?.trim();
 
+  const { quantities, min: minQuantity, max: maxQuantity, valid: validQuantity } =
+    planQuantities(activeVariants, orderQuantity);
+  const splitQuantity = activeVariants.length > 1;
   useEffect(() => {
-    if (selected && (quantity < selected.min || quantity > selected.max))
-      setQuantity(selected.min);
-  }, [serviceId]);
+    if (maxQuantity !== undefined && minQuantity <= maxQuantity) {
+      setQuantity(current => current < minQuantity || current > maxQuantity ? minQuantity : current);
+    }
+  }, [serviceId, minQuantity, maxQuantity]);
 
-  const minQuantity = activeVariants.length ? Math.max(...activeVariants.map(v => v.min)) : (selected?.min ?? 1);
-  const maxQuantity = activeVariants.length ? Math.min(...activeVariants.map(v => v.max)) : selected?.max;
-  const validQuantity = Boolean(
-    activeVariants.length > 0 && activeVariants.every(v => orderQuantity >= v.min && orderQuantity <= v.max),
-  );
   const validLink = batchMode ? batch.links.length > 0 && !batch.errors.length : /^https?:\/\/\S+$/i.test(link.trim());
   const validSchedule =
     !scheduleEnabled ||
@@ -752,8 +754,12 @@ function OrderPage({ user }: { user?: SessionUser }) {
   const linkCount = batchMode ? batch.links.length : 1;
   const totalOrdersCount = linkCount * activeVariants.length;
   const batchTooLarge = totalOrdersCount > 150;
+  const unitPrices = [...new Set(activeVariants.map(v => v.price))].sort((a, b) => a - b);
+  const unitPriceLabel = unitPrices.length > 1
+    ? `${formatUnitNumber(unitPrices[0])} – ${formatUnitNumber(unitPrices[unitPrices.length - 1])}`
+    : formatUnitNumber(unitPrices[0] ?? 0);
   const perOrder = selected ? chargePerOrder(selected.price, orderQuantity) : 0;
-  const perLinkTotal = activeVariants.reduce((sum, v) => sum + chargePerOrder(v.price, orderQuantity), 0);
+  const perLinkTotal = activeVariants.reduce((sum, v, i) => sum + chargePerOrder(v.price, quantities[i]), 0);
   const batchTotal = Math.round(perLinkTotal * 100) * linkCount / 100;
 
   async function sendBatch(request: PendingBatch) {
@@ -766,7 +772,12 @@ function OrderPage({ user }: { user?: SessionUser }) {
       const result = await api<BatchReceipt>('/orders/batch', {
         method: 'POST', headers: { 'idempotency-key': request.key }, body: JSON.stringify(request.body),
       });
-      setBatchReceipt(result); setBatchText(''); setLink(''); setPendingBatch(null);
+      setBatchReceipt({
+        ...result,
+        singlePost: Boolean(request.body.splitQuantity && request.body.links.length === 1),
+        scheduled: Boolean(request.body.scheduledAt),
+      });
+      setBatchText(''); setLink(''); setPendingBatch(null);
       sessionStorage.removeItem(pendingKey);
       window.dispatchEvent(new Event('wallet-updated'));
     } catch (err) {
@@ -819,6 +830,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
         serviceIds: activeVariants.map(v => String(v.id)),
         links: batchMode ? batch.links : [link.trim()],
         quantity: orderQuantity,
+        splitQuantity: splitQuantity || undefined,
         expectedRate: primary.price,
         expectedRates: Object.fromEntries(activeVariants.map(v => [String(v.id), v.price])),
         comments: customComments ? commentLines.join('\n') : undefined,
@@ -926,10 +938,21 @@ function OrderPage({ user }: { user?: SessionUser }) {
   return (
     <div className="smm-customer-page-wrap">
       {pendingBatch && <section className="card batch-receipt" role="status">
-        <strong>Lần mua đang chờ xác nhận · {pendingBatch.body.links.length * (pendingBatch.body.serviceIds?.length ?? 1)} đơn</strong>
+        <strong>Lần mua đang chờ xác nhận</strong>
         <button className="secondary" disabled={busy} onClick={() => sendBatch(pendingBatch)}>Kiểm tra lại lần mua</button>
       </section>}
-      {batchReceipt && <section className="card batch-receipt" aria-label="Kết quả mua nhiều đơn">
+      {batchReceipt?.singlePost && <NotificationDialog
+        title={batchReceipt.scheduled ? 'Đã tạo lịch chạy đơn' : 'Đã tiếp nhận đơn hàng'}
+        onClose={() => setBatchReceipt(null)}
+        actions={<button type="button" className="primary" onClick={() => {
+          setBatchReceipt(null);
+          navigate(batchReceipt.scheduled ? '/schedule' : '/orders?batch=' + encodeURIComponent(batchReceipt.batchId));
+        }}>Xem đơn hàng</button>}
+      >
+        <div className="order-success-code"><span>Mã giao dịch</span><strong>{batchReceipt.batchId}</strong></div>
+        <p>{batchReceipt.orders.reduce((sum, order) => sum + order.quantity, 0).toLocaleString('vi-VN')} lượt cảm xúc</p>
+      </NotificationDialog>}
+      {batchReceipt && !batchReceipt.singlePost && <section className="card batch-receipt" aria-label="Kết quả mua nhiều đơn">
         <h2>Đã tạo {batchReceipt.orders.length} đơn</h2>
         <p>Mã lô {batchReceipt.batchId}. Theo dõi tiến trình từng đơn trong lịch sử.</p>
         <ul>{batchReceipt.orders.map(order => <li key={order.publicId}><strong>{order.publicId}</strong>{order.service?.displayName ? ` · ${order.service.displayName}` : ''} · {order.quantity} lượt · {formatVND(order.chargeAmount, 2)}<small>{order.link}</small></li>)}</ul>
@@ -1066,13 +1089,9 @@ function OrderPage({ user }: { user?: SessionUser }) {
             {/* Số lượng */}
             <div className="smm-form-field">
               <label className="smm-form-label">
-                {batchMode && activeVariants.length > 1
-                  ? "Số lượng mỗi cảm xúc / mỗi bài"
-                  : activeVariants.length > 1
-                    ? "Số lượng mỗi loại cảm xúc"
-                    : batchMode
-                      ? "Số lượng mỗi bài"
-                      : "Số lượng"}
+                {splitQuantity
+                  ? (batchMode ? "Tổng số lượt mỗi bài (chia đều cho các cảm xúc)" : "Tổng số lượt (chia đều cho các cảm xúc)")
+                  : batchMode ? "Số lượng mỗi bài" : "Số lượng"}
               </label>
               <input
                 className="smm-input-text"
@@ -1085,8 +1104,9 @@ function OrderPage({ user }: { user?: SessionUser }) {
               />
               {selected && !validQuantity && (
                 <small className="field-error">
-                  Nhập từ {minQuantity.toLocaleString("vi-VN")} đến{" "}
-                  {(maxQuantity ?? selected.max).toLocaleString("vi-VN")}.
+                  {maxQuantity !== undefined && minQuantity > maxQuantity
+                    ? "Không thể chia đều trong giới hạn của các dịch vụ này. Vui lòng đổi cảm xúc."
+                    : `Nhập số nguyên từ ${minQuantity.toLocaleString("vi-VN")} đến ${(maxQuantity ?? selected.max).toLocaleString("vi-VN")}.`}
                 </small>
               )}
             </div>
@@ -1097,7 +1117,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
               <input
                 className="smm-input-text read-only"
                 readOnly
-                value={selected ? formatUnitNumber(selected.price) : "0"}
+                value={unitPriceLabel}
               />
             </div>
 
@@ -1157,23 +1177,11 @@ function OrderPage({ user }: { user?: SessionUser }) {
               </div>
             )}
 
-            {isMultiOrder && selected && <div className="batch-summary" aria-live="polite">
-              <strong>
-                {totalOrdersCount} đơn
-                {activeVariants.length > 1
-                  ? ` (${linkCount} bài × ${activeVariants.length} cảm xúc)`
-                  : ""}
-                {" × "}
-                {orderQuantity.toLocaleString("vi-VN")} lượt = {(totalOrdersCount * orderQuantity).toLocaleString("vi-VN")} lượt
-              </strong>
-              <small>
-                {activeVariants.length > 1
-                  ? `${selectedReactionCodes.map(c => REACTIONS.find(r => r.code === c)?.label ?? c).join(', ')} · `
-                  : `${formatVND(perOrder, 2)} mỗi đơn · `}
-                Tổng giữ từ ví: {formatVND(batchTotal, 2)}
-              </small>
-              {batchTooLarge && <small className="field-error">Tổng số đơn mỗi lần mua tối đa 150 đơn (số bài × số cảm xúc).</small>}
+            {batchMode && selected && (!reaction || !fbReactionSet.has(reaction)) && <div className="batch-summary" aria-live="polite">
+              <strong>{linkCount} đơn × {orderQuantity.toLocaleString("vi-VN")} lượt = {(linkCount * orderQuantity).toLocaleString("vi-VN")} lượt</strong>
+              <small>{formatVND(perOrder, 2)} mỗi đơn · Tổng giữ từ ví: {formatVND(batchTotal, 2)}</small>
             </div>}
+            {batchTooLarge && <small className="field-error">Tổng số đơn mỗi lần mua tối đa 150 đơn (số bài × số cảm xúc).</small>}
             {/* Bottom Actions: [ Mua ] [ Quản Lý ID ] */}
             <div className="smm-order-actions-row">
               <button
@@ -1190,7 +1198,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
               >
                 {busy
                   ? "Đang ghi nhận…"
-                  : isMultiOrder ? `Xác nhận mua ${totalOrdersCount} đơn` : scheduleEnabled
+                  : isMultiOrder && !(splitQuantity && linkCount === 1) ? `Xác nhận mua ${totalOrdersCount} đơn` : scheduleEnabled
                     ? "Xác nhận đặt lịch"
                     : "Mua"}
               </button>

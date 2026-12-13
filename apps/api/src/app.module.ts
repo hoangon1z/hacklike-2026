@@ -1,3 +1,4 @@
+import {BlogAdminController, PublicBlogController} from './blog.controller';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
@@ -25,7 +26,7 @@ import { AdminAuditInterceptor } from './admin/admin-audit.interceptor';
     BullModule.forRootAsync({ inject: [ConfigService], useFactory: (config: ConfigService) => ({ connection: { url: config.get('REDIS_URL', 'redis://localhost:6379') } }) }),
     PrismaModule, AuthModule, ProviderModule, ServicesModule, WalletsModule, OrdersModule, AdminModule, PaymentsModule, OutboxModule,
   ],
-  controllers: [HealthController, AccountController, AnnouncementsController, AnnouncementImagesController],
+  controllers: [BlogAdminController, PublicBlogController, HealthController, AccountController, AnnouncementsController, AnnouncementImagesController],
   providers:[{provide:APP_GUARD,useClass:ThrottlerGuard},{provide:APP_INTERCEPTOR,useClass:AdminAuditInterceptor}],
 })
 export class AppModule {}

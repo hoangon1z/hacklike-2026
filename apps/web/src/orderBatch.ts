@@ -1,5 +1,6 @@
 export type BatchPayload = {
   serviceId: string; serviceIds?: string[]; links: string[]; quantity: number; expectedRate: number;
+  splitQuantity?: boolean;
   expectedRates?: Record<string, number>;
   comments?: string; scheduledAt?: string;
 };
@@ -32,4 +33,15 @@ export function chargePerOrder(rate: number, quantity: number) {
   if (!Number.isSafeInteger(quantity) || quantity < 1) return 0;
   const micros = BigInt(rate.toFixed(6).replace('.', ''));
   return Number((micros * BigInt(quantity) + 9999999n) / 10000000n) / 100;
+}
+
+// The first services in display order receive any leftover units.
+export function planQuantities(services: { min: number; max: number }[], total: number) {
+  const n = services.length;
+  const quantities = services.map((_, i) => Math.floor(total / n) + Number(i < total % n));
+  // Service i receives its kth unit when the total reaches (k - 1) * n + i + 1.
+  const min = Math.max(1, ...services.map((s, i) => (s.min - 1) * n + i + 1));
+  const max = n ? Math.min(...services.map((s, i) => s.max * n + i)) : undefined;
+  const valid = Number.isSafeInteger(total) && total >= min && max !== undefined && total <= max;
+  return { quantities, min, max, valid };
 }

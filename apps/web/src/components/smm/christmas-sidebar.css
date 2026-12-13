@@ -43,12 +43,6 @@ html[data-theme="noel"] .smm-dark-sidebar :is(.smm-nav-item.active,.smm-nav-pare
   background: linear-gradient(110deg,#a52930,#821d26 58%,#58251f);
   border: 1px solid #c59b60; box-shadow: inset 0 1px 0 #fff2; color: #fff;
 }
-.noel-sidebar-landscape { position: relative; pointer-events: none; flex: 0 0 clamp(52px,10vh,96px); overflow: hidden; background: radial-gradient(ellipse 85% 35% at 34% 108%,#fafcfc 88%,transparent 91%),radial-gradient(ellipse 75% 35% at 92% 112%,#dae7e9 90%,transparent 93%); }
-.noel-sidebar-landscape svg { position: absolute; bottom: 0; }
-.noel-sidebar-landscape svg:first-child { left: -5px; }
-.noel-sidebar-landscape svg:nth-child(2) { left: 47%; bottom: 4px; }
-.noel-sidebar-landscape svg:last-child { right: 3%; bottom: 1px; }
-@media (max-height: 740px) { .noel-sidebar-landscape { display: none; } }
 
 html[data-theme="noel"] .smm-dark-sidebar :is(.smm-nav-item.active,.smm-nav-parent-btn.active) { min-height: 44px; border-radius: 15px; }
 .noel-sidebar-trim svg:nth-child(3) { top: -19px; right: -15px; transform: scaleX(-1) rotate(-24deg); }
@@ -56,5 +50,108 @@ html[data-theme="noel"] .smm-dark-sidebar .smm-parent-left svg:is([fill="#0f1419
 @media (min-width:901px) {
   html[data-theme=noel] .customer-shell {grid-template-columns:clamp(242px,17vw,350px) minmax(0,1fr)}
 }
-.noel-sidebar-trim {background:url('/themes/noel-2027/garland.webp') center top -28px / 100% 70px no-repeat}
-.noel-sidebar-landscape {flex-basis:clamp(74px,16vh,175px);background:url('/themes/noel-2027/snowman.webp') bottom center / contain no-repeat}
+.noel-sidebar-trim {background:url('/themes/noel-2027/garland.webp') center top -21px / 106px auto no-repeat}
+
+/* The sky stays fixed inside the sidebar while the links scroll above it. */
+html[data-theme=noel] .smm-dark-sidebar :is(.smm-sidebar-brand,.smm-sidebar-nav) {
+  position: relative;
+  z-index: 1;
+}
+.hl-sidebar-sky.is-noel {
+  background:
+    radial-gradient(ellipse 90% 34% at 60% 103%, #20826788, transparent),
+    linear-gradient(#051b38a8, transparent 70%);
+}
+.hl-sidebar-sky.is-noel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 14px 31px, #fff9 0 .7px, transparent 1.2px) 0 0 / 87px 103px,
+    radial-gradient(circle at 41px 18px, #ffe6aab0 0 .9px, transparent 1.35px) 0 0 / 119px 137px,
+    radial-gradient(circle at 33px 51px, #b6e9ff80 0 .6px, transparent 1px) 0 0 / 57px 79px;
+}
+.hl-sidebar-sky.is-noel .hl-sidebar-star {
+  color: #ffedb1;
+  background: currentColor;
+  box-shadow: 0 0 7px 1px #ffcf6699;
+}
+.hl-sidebar-sky.is-noel .hl-sidebar-star:nth-child(even) {
+  color: #caefff;
+  animation-duration: 4.6s;
+}
+.hl-sidebar-sky.is-noel .hl-sidebar-star:nth-child(3n+1)::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  background: currentColor;
+  clip-path: polygon(50% 0,59% 40%,100% 50%,59% 60%,50% 100%,41% 60%,0 50%,41% 40%);
+}
+.sidebar-christmas-tree {
+  position: absolute;
+  width: min(82%, 24dvh, 212px);
+  height: auto;
+  bottom: -3px;
+  right: 0;
+  opacity: .82;
+}
+html[data-theme=noel] .smm-dark-sidebar .smm-sidebar-nav {
+  text-shadow: 0 1px 3px #021b19;
+}
+html[data-theme=noel] .smm-dark-sidebar :is(.smm-nav-item,.smm-nav-parent-btn,.smm-leaf-link) {
+  text-shadow: 0 1px 3px #021b19, 0 0 6px #021b19;
+}
+html[data-theme-anim=off] .sidebar-christmas-tree .hl-tree-bulb {animation:none}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-theme-anim=rich] .sidebar-christmas-tree .hl-tree-bulb {
+    animation-name: sidebar-tree-light;
+    animation-duration: 4.8s;
+  }
+  html[data-theme-anim=rich] .sidebar-christmas-tree .pine-bough {
+    transform-box: fill-box;
+    transform-origin: left top;
+    animation: pine-wind 7s ease-in-out infinite;
+  }
+  html[data-theme-anim=rich] .sidebar-christmas-tree .pine-ornament {
+    animation: pine-swing 7s ease-in-out infinite;
+  }
+  html[data-theme-anim=rich] .sidebar-christmas-tree .pine-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pine-glow 4.8s ease-in-out infinite;
+  }
+  @keyframes pine-wind {
+    0%, 65%, 100% {transform:rotate(0)}
+    22% {transform:rotate(3.2deg)}
+    39% {transform:rotate(-1.6deg)}
+    52% {transform:rotate(.8deg)}
+    83% {transform:rotate(-1deg)}
+  }
+  @keyframes pine-swing {
+    0%, 72%, 100% {transform:rotate(0)}
+    24% {transform:rotate(10deg)}
+    40% {transform:rotate(-7deg)}
+    53% {transform:rotate(4deg)}
+    63% {transform:rotate(-2deg)}
+    86% {transform:rotate(-4deg)}
+  }
+  @keyframes pine-glow {
+    0%, 100% {opacity:.55;transform:scale(.9)}
+    40% {opacity:1;transform:scale(1.4)}
+  }
+  @keyframes sidebar-tree-light {
+    0%, 38%, 100% {opacity:.52;transform:scale(.85)}
+    14% {opacity:1;transform:scale(1.38);filter:brightness(1.4) drop-shadow(0 0 3px #ffe39a)}
+    72% {opacity:.9;transform:scale(1.08)}
+  }
+}
+
+/* Keep labels readable over the lights, with space to scroll past the tree. */
+.smm-dark-sidebar:has(.smm-platform-group) .sidebar-christmas-tree {
+  opacity: .62;
+  mask-image: linear-gradient(90deg, #0006 24%, #0008 55%, #000 86%);
+}
+html[data-theme=noel] .smm-sidebar-nav:has(.smm-platform-group)::after {
+  content: '';
+  flex: 0 0 min(20dvh, 170px);
+}

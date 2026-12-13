@@ -42,9 +42,14 @@ export class OrdersService {
     if (serviceIds.length * dto.links.length > 150) {
       throw new DomainError('BATCH_TOO_LARGE', 'order.batch_too_large', 422);
     }
+    if (dto.splitQuantity && (dto.quantity < serviceIds.length || !Number.isSafeInteger(dto.quantity))) {
+      throw new DomainError("ORDER_QUANTITY_OUT_OF_RANGE", "order.quantity_out_of_range", 422);
+    }
     const id = 'LOT-' + createHash('sha256').update(userId + '/' + key).digest('hex').slice(0, 24);
     const requestHash = createHash('sha256').update(JSON.stringify([
       serviceIds, dto.links, dto.quantity, dto.comments ?? '', dto.scheduledAt ?? '', dto.expectedRate, dto.expectedRates ?? null,
+      // Preserve existing hashes for retries of batches submitted before splitting.
+      ...(dto.splitQuantity ? ['split'] : []),
     ])).digest('hex');
     const fields = {
       publicId: true, link: true, quantity: true, chargeAmount: true, status: true,
@@ -58,15 +63,18 @@ export class OrdersService {
         if (previous.requestHash !== requestHash) throw new ConflictException('Batch contents changed');
       } else {
         const quotes = [];
-        for (const sid of serviceIds) {
-          const quote = await this.quote(tx, { ...dto, serviceId: sid });
+        for (const [index, sid] of serviceIds.entries()) {
+          const quantity = dto.splitQuantity
+            ? Math.floor(dto.quantity / serviceIds.length) + Number(index < dto.quantity % serviceIds.length)
+            : dto.quantity;
+          const quote = await this.quote(tx, { ...dto, serviceId: sid, quantity });
           const expectedRate = dto.expectedRates?.[sid] ?? dto.expectedRate;
           if (typeof expectedRate !== 'number' || !Number.isFinite(expectedRate) || !quote.service.sellingRate.eq(expectedRate))
             throw new DomainError("SERVICE_PRICE_UPDATED", "service.price_updated", 409);
-          quotes.push(quote);
+          quotes.push({ quote, quantity });
         }
         const totalCharge = quotes.reduce(
-          (sum, quote) => sum.add(quote.charge.mul(dto.links.length)),
+          (sum, { quote }) => sum.add(quote.charge.mul(dto.links.length)),
           new Prisma.Decimal(0),
         );
         const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
@@ -74,8 +82,8 @@ export class OrdersService {
           throw new DomainError("INSUFFICIENT_BALANCE", "wallet.insufficient_balance", 409);
         await tx.orderBatch.create({ data: { id, requestHash } });
         for (const link of dto.links) {
-          for (const quote of quotes) {
-            await this.insertOrder(tx, userId, link, dto.quantity, randomUUID(), quote, id);
+          for (const { quote, quantity } of quotes) {
+            await this.insertOrder(tx, userId, link, quantity, randomUUID(), quote, id);
           }
         }
       }

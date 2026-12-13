@@ -1,0 +1,13 @@
+.public-guide {background:#fafbfd;color:#172c48;min-height:100vh;font:16px/1.7 system-ui,sans-serif}
+.public-guide header,.public-guide main {display:block;width:min(760px,90%);margin:auto;padding:0}
+.public-guide header {height:auto;position:static;background:transparent;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dce4ef;padding:12px 0}
+.public-guide nav {font-size:14px;padding:28px 0;color:#51637a}
+.public-guide h1 {font-size:clamp(30px,5vw,46px);letter-spacing:-.04em;line-height:1.14;margin:0}
+.public-guide h2 {font-size:21px;line-height:1.35;margin:32px 0 8px}
+.public-guide p {margin:0 0 12px;color:#42556d;overflow-wrap:anywhere;white-space:pre-line}
+.public-guide .guide-lead {font-size:18px;margin-top:16px}
+.public-guide a {color:#1157c3;text-decoration:none;font-weight:600}
+.public-guide a:hover {text-decoration:underline}
+.public-guide .guide-action {display:inline-block;background:#155bc6;color:white;border-radius:12px;padding:12px 20px;margin:20px 0}
+.public-guide footer {border-top:1px solid #dce4ef;padding-bottom:48px;margin-top:24px}
+.public-guide footer a {display:inline-block;margin:4px 18px 4px 0;font-size:14px}

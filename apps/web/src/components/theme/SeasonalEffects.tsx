@@ -58,16 +58,16 @@ function drawCrystalSnowflake(
 
   // Icy-blue halo keeps crystals visible across both the dark sidebar and light content cards.
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
-  ctx.lineWidth = Math.max(2, size * 0.2);
+  ctx.lineWidth = 1.3;
   ctx.stroke();
 
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = Math.max(1, size * 0.095);
+  ctx.lineWidth = 0.75;
   ctx.stroke();
 
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(0, 0, Math.max(1.3, size * 0.15), 0, Math.PI * 2);
+  ctx.arc(0, 0, 0.65, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -126,7 +126,7 @@ function createParticle(
 
   let kind: Particle['kind'];
   if (preset === 'noel') {
-    kind = rankInZone % 3 === 0 ? 'snowflake' : 'snow-dot';
+    kind = slotIndex % 13 === 0 ? 'snowflake' : 'snow-dot';
   } else {
     const mod = rankInZone % 5;
     kind = mod === 0 || mod === 2 ? 'mai' : mod === 1 || mod === 3 ? 'dao' : 'spark';
@@ -141,12 +141,12 @@ function createParticle(
       ? ((rankInZone + Math.random()) / itemsInZone) * height
       : -24 - Math.random() * 44,
     size: isCrystal
-      ? 6.5 + Math.random() * 7
+      ? 2.5 + Math.random() * 1.8
       : isBlossom
         ? 5.5 + Math.random() * 5
         : kind === 'spark'
           ? 1.6 + Math.random() * 2.2
-          : 2.4 + Math.random() * 3.4,
+          : 0.65 + Math.random() * 1.15,
     speedY: isCrystal
       ? 0.55 + Math.random() * 0.75
       : isBlossom
@@ -213,10 +213,21 @@ export function SeasonalEffectsOverlay({ showGarland = true }: { showGarland?: b
       effectiveAnimation === 'light'
         ? Math.min(48, Math.max(14, Math.round(width / 36)))
         : Math.min(96, Math.max(24, Math.round(width / 18)));
-    const total = effectivePreset === 'noel' ? Math.ceil(density / 5) : density;
-    const particles: Particle[] = Array.from({ length: total }, (_, idx) =>
-      createParticle(width, height, effectivePreset, true, idx, total),
-    );
+    const particleCount = () => {
+      if (effectivePreset !== 'noel') return density;
+      const light = effectiveAnimation === 'light';
+      return Math.min(light ? 100 : 220, Math.max(light ? 25 : 48,
+        Math.round(width * height / (light ? 16000 : 8000))));
+    };
+    const particles: Particle[] = [];
+    const populate = () => {
+      const total = particleCount();
+      particles.length = 0;
+      for (let i = 0; i < total; i++) {
+        particles.push(createParticle(width, height, effectivePreset, true, i, total));
+      }
+    };
+    populate();
 
     const onResize = () => {
       const nextWidth = canvas.clientWidth || window.innerWidth || 1280;
@@ -231,6 +242,7 @@ export function SeasonalEffectsOverlay({ showGarland = true }: { showGarland?: b
       width = nextWidth;
       height = nextHeight;
       dpr = nextDpr;
+      if (particleCount() !== particles.length) populate();
       applyCanvasSize();
     };
 
@@ -284,7 +296,7 @@ export function SeasonalEffectsOverlay({ showGarland = true }: { showGarland?: b
             effectivePreset,
             false,
             i,
-            total,
+            particles.length,
           );
           continue;
         }
@@ -296,12 +308,7 @@ export function SeasonalEffectsOverlay({ showGarland = true }: { showGarland?: b
           drawCrystalSnowflake(ctx, p.size, p.opacity);
         } else if (p.kind === 'snow-dot') {
           ctx.globalAlpha = p.opacity;
-          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, p.size);
-          grad.addColorStop(0, '#ffffff');
-          grad.addColorStop(0.45, '#e0f2fe');
-          grad.addColorStop(0.76, 'rgba(125, 211, 252, 0.58)');
-          grad.addColorStop(1, 'rgba(125, 211, 252, 0)');
-          ctx.fillStyle = grad;
+          ctx.fillStyle = '#f1faff';
           ctx.beginPath();
           ctx.arc(0, 0, p.size, 0, Math.PI * 2);
           ctx.fill();

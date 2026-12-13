@@ -1,32 +1,74 @@
-.announcement-feed {display:grid;gap:14px;min-width:0;color:#162a24}
-.announcement-feed h2 {margin:0;display:flex;align-items:center;gap:10px;font-size:21px}
-.feed-card {min-width:0;padding:22px 24px 10px;background:#fff;border:1px solid #e0e6e3;border-radius:18px;box-shadow:0 4px 16px #1d3c3012}
-.feed-card h3 {margin:17px 0 8px;font-size:20px;line-height:1.33;overflow-wrap:anywhere}
-.feed-byline,.feed-comment,.feed-thread form {display:flex;gap:11px;align-items:flex-start}
-.feed-byline {align-items:center}
-.feed-byline > div,.feed-comment > div {min-width:0;overflow-wrap:anywhere}
-.feed-byline strong,.feed-comment strong {font-size:15px}
-.feed-card time {display:block;margin-top:3px;color:#64748b;font-size:12px}
-.feed-portrait {display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:50%;overflow:hidden;background:#e2efe8;color:#23563e;font-weight:700}
+.announcement-feed {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  color: #1c1e21;
+  container-type: inline-size;
+}
+.feed-card {
+  min-width: 0;
+  padding: 16px 18px 4px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px #10182824, 0 0 0 1px #1018280a;
+}
+.feed-byline {display:flex;gap:10px;align-items:center;font-size:15px}
+.feed-byline > div {min-width:0;overflow-wrap:anywhere}
+.feed-byline .feed-portrait {width:42px;height:42px;background:#e7f3ff;color:#0866ff}
+.feed-meta {display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:12px;color:#60646b;margin-top:2px}
+.feed-card .feed-title {
+  margin: 14px 0 5px;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.feed-card .announcement-content {font-size:15px;line-height:1.5;color:inherit}
+.feed-card .announcement-content a {color:#0866dd}
+.feed-card .announcement-content > :first-child {margin-top:0}
+.feed-card .announcement-content > :last-child {margin-bottom:0}
+.feed-comment,.feed-thread form {display:flex;gap:11px;align-items:flex-start}
+.feed-comment > div {min-width:0;overflow-wrap:anywhere}
+.feed-comment strong {font-size:14px}
+.feed-comment time {display:block;margin-top:3px;color:#64748b;font-size:12px}
+.feed-portrait {display:grid;place-items:center;flex:none;width:36px;height:36px;font-size:13px;border-radius:50%;overflow:hidden;background:#e7f3ff;color:#0866dd;font-weight:700}
 .feed-portrait img {width:100%;height:100%;object-fit:cover}
-.feed-kind {margin-left:auto;border-radius:99px;padding:5px 10px;background:#edf4ef;color:#365b49;font-size:12px;font-weight:650}
 .feed-card button {font:inherit;cursor:pointer}
-.feed-counts,.feed-actions {display:flex;align-items:center;border-bottom:1px solid #e5ebe7}
-.feed-counts {margin-top:18px;padding:8px 0;justify-content:space-between;color:#586861;font-size:13px}
-.feed-counts span,.feed-actions button {display:flex;align-items:center;gap:7px}
+.feed-counts,.feed-counts > span,.feed-actions,.feed-actions button {
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.feed-counts {font-size:14px;color:#60646b;margin-top:14px}
 .feed-counts button,.feed-actions button,.feed-more {border:0;background:transparent;color:inherit}
-.feed-actions {border-bottom:0;padding-top:5px}
-.feed-actions button {flex:1;justify-content:center;min-height:42px;border-radius:8px;font-weight:650;color:#53645d}
-.feed-actions button:hover,.feed-actions button[aria-pressed=true] {background:#eef5f1;color:#176444}
+.feed-counts button {margin-left:auto;padding:4px 0}
+.feed-counts button:hover {text-decoration:underline}
+.feed-actions {border-top:1px solid #e1e4ea;margin-top:10px;padding-top:4px}
+.feed-actions button {
+  flex:1;
+  justify-content:center;
+  min-height:42px;
+  border-radius:7px;
+  font-size:14px;
+  font-weight:600;
+  color:#565d67;
+}
+.feed-actions button:hover {background:#f2f3f5}
+.feed-actions button[aria-pressed=true] {color:#0866ff}
+.feed-card button:focus-visible {outline:2px solid #0866ff;outline-offset:1px}
 .feed-thread {border-top:1px solid #e5ebe7;padding:14px 0 6px;display:grid;gap:12px}
 .feed-thread .feed-portrait {width:32px;height:32px;font-size:12px}
 .feed-thread label {flex:1;min-width:0}
-.feed-thread textarea,.feed-comment > div {background:#f0f4f2;border-radius:13px;padding:9px 12px}
+.feed-thread textarea,.feed-comment > div {background:#f0f2f5;border-radius:13px;padding:9px 12px}
 .feed-thread textarea {display:block;width:100%;box-sizing:border-box;font:inherit;border:1px solid #cfdbd4;resize:vertical}
-.feed-thread form button {border:0;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;background:#216146;color:white}
+.feed-thread form button {border:0;border-radius:50%;width:38px;height:38px;display:grid;place-items:center;background:#0866ff;color:white}
 .feed-card button:disabled {opacity:.5;cursor:default}
 .feed-comment p {margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.feed-more {justify-self:start;color:#256148}
+.feed-more {justify-self:start;color:#0866dd}
 .feed-error {color:#a02732}
 .feed-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:600px){.feed-card{padding:15px 14px 7px}.feed-thread form{gap:6px}}
+@container (max-width:480px) {
+  .feed-card {padding:14px 12px 4px}
+  .feed-thread form {gap:6px}
+  .feed-actions button {font-size:13px;padding:0 3px}
+}

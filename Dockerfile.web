@@ -7,10 +7,13 @@ COPY packages/contracts/package.json packages/contracts/package.json
 RUN npm ci
 COPY . .
 ARG PUBLIC_SITE_URL
+ARG GOOGLE_SITE_VERIFICATION
+ARG GA4_MEASUREMENT_ID
 ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL
 RUN npm run build -w @svn/contracts && npm run build -w @svn/web
 
 FROM nginx:1.27-alpine
+COPY deploy/public-routes.inc /etc/nginx/public-routes.inc
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 80

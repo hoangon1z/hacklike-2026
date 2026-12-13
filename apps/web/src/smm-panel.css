@@ -1473,16 +1473,6 @@
   padding: 8px 0 12px;
 }
 
-.smm-reaction-selected-summary {
-  font-size: 13px;
-  color: #1D4ED8;
-  background: #EFF6FF;
-  border: 1px solid #BFDBFE;
-  border-radius: 8px;
-  padding: 8px 12px;
-  text-align: center;
-}
-
 .smm-reaction-item {
   display: flex;
   flex-direction: column;

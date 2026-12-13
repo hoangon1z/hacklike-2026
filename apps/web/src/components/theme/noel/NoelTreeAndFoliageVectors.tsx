@@ -56,9 +56,11 @@ const TREE_BULBS: TreeBulb[] = [
 
 export function NoelTreeDetailed3D({
   size = 140,
+  detailedBranches = false,
   className = '',
 }: {
   size?: number;
+  detailedBranches?: boolean;
   className?: string;
 }) {
   const id = useSvgId('noel-tree');
@@ -175,6 +177,14 @@ export function NoelTreeDetailed3D({
           <stop offset="50%" stopColor="#facc15" />
           <stop offset="100%" stopColor="#b45309" />
         </linearGradient>
+        {detailedBranches && (
+          <g id={`${id}-sprig`} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M0 0 Q9 7 24 10 L17 11 21 14 11 11 14 15 4 9Z" fill="#064332" />
+            <path d="M1 1 Q9 6 23 10 M6 4l5 7 M12 7l5 5 M15 8l7 0" stroke="#218360" strokeWidth="2.3" />
+            <path d="M2 0l7 8 M5 2l9 2 M9 5l5 5 M11 5l8 1 M15 7l6 4" stroke="#65b68a" strokeWidth="1.2" />
+            <path d="M8 3l6 1 M15 6l5 1 M18 9l5 1" stroke="#c4e4cf" strokeWidth=".85" />
+          </g>
+        )}
       </defs>
 
       {/* Base shadow and snowy ground mound */}
@@ -261,6 +271,21 @@ export function NoelTreeDetailed3D({
       <ellipse cx="77" cy="43" rx="4.6" ry="1.8" transform="rotate(-24 77 43)" fill={`url(#${id}-snow)`} opacity="0.85" />
       <ellipse cx="102" cy="44" rx="4.4" ry="1.8" transform="rotate(24 102 44)" fill={`url(#${id}-snow)`} opacity="0.85" />
 
+      {detailedBranches && [34, 55, 80, 106].map((y, tier) => (
+        <g key={y} transform={`translate(90 ${y})`}>
+          {[-1, 1].map(side => (
+            <g key={side} transform={`scale(${side} 1)`}>
+              <g className="pine-bough" style={{ animationDelay: `${tier * .18 + side * .08 - 2}s` }}>
+                {Array.from({ length: tier + 3 }, (_, i) => (
+                  <use key={i} href={`#${id}-sprig`}
+                    transform={`translate(${i * (6 + tier)} ${i * 3.3}) rotate(${42 - i * 9}) scale(${.78 + tier * .1})`} />
+                ))}
+              </g>
+            </g>
+          ))}
+        </g>
+      ))}
+
       {/* Spiral Golden Garland */}
       <g>
         <path
@@ -297,7 +322,8 @@ export function NoelTreeDetailed3D({
 
       {/* Animated Blinking LED Lights */}
       {TREE_BULBS.map((bulb, idx) => (
-        <g key={idx} className={bulb.phaseClass}>
+        <g key={idx} className={bulb.phaseClass}
+          style={detailedBranches ? { animationDelay: `${idx * .16 - 3}s` } : undefined}>
           <circle cx={bulb.cx} cy={bulb.cy} r="4.8" fill={bulb.halo} opacity="0.34" />
           <circle cx={bulb.cx} cy={bulb.cy} r="2.4" fill={bulb.color} />
           <circle cx={bulb.cx - 0.5} cy={bulb.cy - 0.5} r="1" fill="#ffffff" />
@@ -306,7 +332,10 @@ export function NoelTreeDetailed3D({
 
       {/* Colorful Glossy 3D Ornaments */}
       {TREE_ORNAMENTS.map((item, idx) => (
-        <g key={idx}>
+        <g key={idx} className="pine-ornament" style={{
+          transformOrigin: `${item.cx}px ${item.cy - item.r - 2}px`,
+          animationDelay: `${item.cy * .007 - 1.85}s`,
+        }}>
           <circle cx={item.cx + 0.8} cy={item.cy + 1.2} r={item.r} fill="#022c22" opacity="0.35" />
           <circle
             cx={item.cx}
@@ -346,7 +375,7 @@ export function NoelTreeDetailed3D({
 
       {/* Glowing 3D Star Topper with Halo */}
       <g>
-        <circle cx="90" cy="17" r="21" fill={`url(#${id}-star-halo)`} />
+        <circle className="pine-halo" cx="90" cy="17" r="21" fill={`url(#${id}-star-halo)`} />
         <path
           d="M90 1 L90 33 M74 17 L106 17 M79 6 L101 28 M101 6 L79 28"
           stroke="#fef9c3"

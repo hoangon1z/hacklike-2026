@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { MessageCircle, Newspaper, Send, ThumbsUp } from 'lucide-react';
+import { ReactionIcon } from './components/smm/ReactionIcon';
+import { MessageCircle, Send, ThumbsUp } from 'lucide-react';
 import { api, type SessionUser } from './api';
 import { AnnouncementContent } from './AnnouncementContent';
 import './announcement-feed.css';
@@ -73,16 +74,39 @@ function FeedCard({ post, viewer }: { post: FeedPost; viewer: Author }) {
     finally { setSending(false); }
   }
 
-  return <article className="feed-card">
-    <div className="feed-byline"><Portrait person={post.author} base={avatarBase} />
-      <div><strong>{post.author.displayName}</strong><time dateTime={post.createdAt}>{date.format(new Date(post.createdAt))}</time></div>
-      <span className="feed-kind">{post.kind === 'PROMOTION' ? 'Khuyến mãi' : post.kind === 'NOTICE' ? 'Thông báo' : 'Bảng tin'}</span>
+  const category = post.kind === 'PROMOTION' ? 'Khuyến mãi' : post.kind === 'NOTICE' ? 'Thông báo' : 'Cập nhật';
+  return <article className="feed-card" data-kind={post.kind}>
+    <div className="feed-byline">
+      <Portrait person={post.author} base={avatarBase} />
+      <div>
+        <strong>{post.author.displayName}</strong>
+        <div className="feed-meta">
+          <time dateTime={post.createdAt}>{date.format(new Date(post.createdAt))}</time>
+          <span>·</span>
+          <span>{category}</span>
+        </div>
+      </div>
     </div>
-    <h3>{post.title}</h3><AnnouncementContent content={post.content} />
-    <div className="feed-counts"><span><ThumbsUp size={13} /> {reaction.likeCount} lượt thích</span>
-      <button onClick={toggle} aria-expanded={open}>{count} bình luận</button></div>
-    <div className="feed-actions"><button onClick={like} disabled={liking} aria-pressed={reaction.liked}><ThumbsUp size={18} />{reaction.liked ? 'Đã thích' : 'Thích'}</button>
-      <button onClick={toggle} aria-controls={'thread-' + post.id} aria-expanded={open}><MessageCircle size={18} /> Bình luận</button></div>
+    <h2 className="feed-title">{post.title}</h2>
+    <AnnouncementContent content={post.content} />
+    {(reaction.likeCount > 0 || count > 0) && (
+      <div className="feed-counts">
+        {reaction.likeCount > 0 && (
+          <span><ReactionIcon code="like" size={19} />{reaction.likeCount.toLocaleString('vi-VN')}<span className="feed-sr"> lượt thích</span></span>
+        )}
+        {count > 0 && <button type="button" onClick={toggle} aria-expanded={open}>{count.toLocaleString('vi-VN')} bình luận</button>}
+      </div>
+    )}
+    <div className="feed-actions">
+      <button type="button" onClick={like} disabled={liking} aria-pressed={reaction.liked}>
+        <ThumbsUp size={19} fill={reaction.liked ? 'currentColor' : 'none'} aria-hidden="true" />
+        {reaction.liked ? 'Đã thích' : 'Thích'}
+      </button>
+      <button type="button" onClick={toggle} aria-controls={open ? 'thread-' + post.id : undefined} aria-expanded={open}>
+        <MessageCircle size={19} aria-hidden="true" />
+        Bình luận
+      </button>
+    </div>
     {open && <div className="feed-thread" id={'thread-' + post.id}>
       <form onSubmit={submit}><Portrait person={viewer} base="/api/account/avatar" />
         <label><span className="feed-sr">Viết bình luận</span><textarea rows={2} maxLength={1000} placeholder="Viết bình luận…" value={draft} disabled={sending}
@@ -99,8 +123,8 @@ function FeedCard({ post, viewer }: { post: FeedPost; viewer: Author }) {
 }
 
 export function AnnouncementFeed({ posts, viewer }: { posts: FeedPost[]; viewer: Author }) {
-  return <section className="announcement-feed" aria-label="Bảng tin"><h2><Newspaper size={21} /> Bảng tin</h2>
+  if (!posts.length) return null;
+  return <section className="announcement-feed" aria-label="Bài đăng">
     {posts.map(post => <FeedCard key={post.id} post={post} viewer={viewer} />)}
-    {!posts.length && <p className="feed-card">Chưa có bài đăng mới.</p>}
   </section>;
 }

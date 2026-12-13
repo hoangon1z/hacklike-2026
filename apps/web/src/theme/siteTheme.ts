@@ -66,19 +66,19 @@ export function resolveThemeArtwork(preset: SiteThemePreset): {
 } {
   if (preset === 'noel') {
     return {
-      hero: '/themes/hero-noel-3d.jpg',
-      workflow: '/themes/workflow-noel-3d.jpg',
+      hero: '/optimized/hero-noel-3d.webp',
+      workflow: '/optimized/workflow-noel-3d.webp',
     };
   }
   if (preset === 'tet') {
     return {
-      hero: '/themes/hero-tet-3d.jpg',
-      workflow: '/themes/workflow-tet-3d.jpg',
+      hero: '/optimized/hero-tet-3d.webp',
+      workflow: '/optimized/workflow-tet-3d.webp',
     };
   }
   return {
-    hero: '/landing-hero-blue-3d.png',
-    workflow: '/landing-workflow-blue-3d.png',
+    hero: '/optimized/landing-hero-blue-3d.webp',
+    workflow: '/optimized/landing-workflow-blue-3d.webp',
   };
 }
 

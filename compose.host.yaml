@@ -36,6 +36,8 @@ services:
       context: .
       dockerfile: Dockerfile.web
       args:
+        GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+        GA4_MEASUREMENT_ID: ${GA4_MEASUREMENT_ID:-}
         PUBLIC_SITE_URL: https://hacklike43.net
     restart: unless-stopped
     depends_on:

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, X, Home, BadgePercent, User, CreditCard, Bell, Headphones } from 'lucide-react';
 import './christmas-sidebar.css';
+import { NoelTreeDetailed3D } from '../theme/noel/NoelTreeAndFoliageVectors';
 import type { SessionUser } from '../../api';
 import { PlatformIcon } from '../../PlatformIcon';
 import { useSiteTheme } from '../../theme/SiteThemeContext';
@@ -62,8 +63,8 @@ export function AppSidebar({ open, onClose, serviceMenu = [] }: SidebarProps) {
   const christmas = ready && effectivePreset === 'noel';
   return <>
     <aside className={`smm-dark-sidebar ${open ? 'open' : ''}`}>
-      {showSky && effectivePreset === 'tet' && (
-        <div className="hl-sidebar-sky is-tet" aria-hidden="true">
+      {showSky && (
+        <div className={christmas ? "hl-sidebar-sky is-noel" : "hl-sidebar-sky is-tet"} aria-hidden="true">
           {SIDEBAR_STARS.map((star, idx) => (
             <span
               key={idx}
@@ -77,7 +78,11 @@ export function AppSidebar({ open, onClose, serviceMenu = [] }: SidebarProps) {
               }}
             />
           ))}
-          <TetLantern3D size={36} className="hl-sidebar-lantern" />
+          {christmas ? (
+            <NoelTreeDetailed3D detailedBranches size={180} className="sidebar-christmas-tree" />
+          ) : (
+            <TetLantern3D size={36} className="hl-sidebar-lantern" />
+          )}
         </div>
       )}
       <div className="smm-sidebar-brand">
@@ -121,7 +126,6 @@ export function AppSidebar({ open, onClose, serviceMenu = [] }: SidebarProps) {
           </div>;
         })}
       </nav>
-      {christmas && <div className="noel-sidebar-landscape" aria-hidden="true" />}
     </aside>
     {open && <div className="smm-sidebar-backdrop" onClick={onClose} />}
   </>;

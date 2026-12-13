@@ -21,3 +21,14 @@ Nếu chưa có domain, build chủ động tắt indexing và không tạo cano
 Deployment ngoài Nginx đi kèm: serve `/` từ `dist/index.html`, các tuyến đăng nhập/dashboard/admin fallback `dist/app.html`. Các tệp asset cần trả đúng MIME và 404 khi không tồn tại.
 
 Hiệu ứng tôn trọng `prefers-reduced-motion`, được cleanup khi unmount và không che nội dung nếu GSAP không tải được. Tất cả CSS landing có scope `.hl-landing`; không thay đổi giao diện user/admin.
+
+## Vận hành SEO
+
+- Đặt cùng một `PUBLIC_SITE_URL` cho quá trình tạo web và lúc API chạy. Với tên miền chính dùng `https://hacklike43.net`. Môi trường xem trước để trống biến này ở cả hai phía.
+- Các trang trong `src/PublicPages.tsx` dùng HTML dựng sẵn. Trang chủ liên kết trực tiếp tới từng trang. Nginx đọc `deploy/public-routes.inc` trong image web. Khi thêm route riêng tư, cập nhật danh sách trong tệp này.
+- Blog có HTML do API trả về tại `/blog` và `/blog/<slug>`. Vào `/admin/blog` để soạn bài dạng văn bản, tiêu đề, mô tả tìm kiếm và đường dẫn. Đường dẫn cố định sau lần lưu đầu tiên. Bỏ chọn xuất bản và lưu để gỡ một bài. Bảng tin khách hàng không được tự động đưa sang blog.
+- Chỉ xuất bản chính sách bảo mật hay điều khoản khi đã có bản được chủ website duyệt. Có thể dùng mục Blog để đăng các tài liệu này.
+- Trước khi triển khai TLS, bảo đảm chứng chỉ origin bao phủ cả hai hostname, hoặc cấu hình chuyển hướng 301 ở Cloudflare từ www về tên miền chính, giữ đường dẫn và query. Nếu dùng reverse proxy bên ngoài, kiểm tra cả route www tại proxy đó.
+- Tùy chọn truyền `GOOGLE_SITE_VERIFICATION` (giá trị content của thẻ xác minh URL prefix) và `GA4_MEASUREMENT_ID` (G-...) vào quá trình tạo web. Không dùng khóa bí mật. GA4 chỉ chạy trên trang chủ và trang hướng dẫn dựng sẵn sau khi khách đồng ý. Tắt khi bỏ trống mã. Xác minh Domain property bằng DNS nếu sử dụng phương thức đó.
+- Sau triển khai, kiểm tra `/robots.txt`, gửi `/sitemap.xml` và `/blog-sitemap.xml` qua Search Console. Kiểm tra canonical của trang chủ, trang dịch vụ và bài viết bằng URL Inspection. Sitemap thứ hai luôn chứa trang blog khi có origin, cùng các bài công khai.
+- Từ thư mục gốc, chạy `node --test apps/web/scripts/test-seo.mjs apps/api/scripts/test-blog.cjs` để kiểm tra bằng dữ liệu tạm, không sửa cơ sở dữ liệu.
