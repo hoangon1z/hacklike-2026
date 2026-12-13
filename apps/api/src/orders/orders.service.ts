@@ -7,6 +7,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { WalletsService } from "../wallets/wallets.service";
 import { CreateOrderDto, CreateOrderBatchDto, OrderSettingsDto } from "./dto/create-order.dto";
 import { DomainError } from "../shared/domain-error";
+import { userVisibleOrderWhere } from "../shared/user-history-retention";
 
 @Injectable()
 export class OrdersService {
@@ -37,11 +38,18 @@ export class OrdersService {
 
   async createBatch(userId: string, key: string, dto: CreateOrderBatchDto) {
     if (!/^[a-f0-9-]{36}$/i.test(key)) throw new ConflictException('Invalid batch key');
+    const serviceIds = dto.serviceIds?.length ? dto.serviceIds : [dto.serviceId];
+    if (serviceIds.length * dto.links.length > 150) {
+      throw new DomainError('BATCH_TOO_LARGE', 'order.batch_too_large', 422);
+    }
     const id = 'LOT-' + createHash('sha256').update(userId + '/' + key).digest('hex').slice(0, 24);
     const requestHash = createHash('sha256').update(JSON.stringify([
-      dto.serviceId, dto.links, dto.quantity, dto.comments ?? '', dto.scheduledAt ?? '', dto.expectedRate,
+      serviceIds, dto.links, dto.quantity, dto.comments ?? '', dto.scheduledAt ?? '', dto.expectedRate, dto.expectedRates ?? null,
     ])).digest('hex');
-    const fields = { publicId: true, link: true, quantity: true, chargeAmount: true, status: true } as const;
+    const fields = {
+      publicId: true, link: true, quantity: true, chargeAmount: true, status: true,
+      service: { select: { displayName: true } },
+    } as const;
     return this.prisma.$transaction(async tx => {
       // Serialize concurrent purchases and retries on the same wallet before reading the batch.
       await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${userId} FOR UPDATE`;
@@ -49,15 +57,27 @@ export class OrdersService {
       if (previous) {
         if (previous.requestHash !== requestHash) throw new ConflictException('Batch contents changed');
       } else {
-        const quote = await this.quote(tx, dto);
-        if (!quote.service.sellingRate.eq(dto.expectedRate))
-          throw new DomainError("SERVICE_PRICE_UPDATED", "service.price_updated", 409);
+        const quotes = [];
+        for (const sid of serviceIds) {
+          const quote = await this.quote(tx, { ...dto, serviceId: sid });
+          const expectedRate = dto.expectedRates?.[sid] ?? dto.expectedRate;
+          if (typeof expectedRate !== 'number' || !Number.isFinite(expectedRate) || !quote.service.sellingRate.eq(expectedRate))
+            throw new DomainError("SERVICE_PRICE_UPDATED", "service.price_updated", 409);
+          quotes.push(quote);
+        }
+        const totalCharge = quotes.reduce(
+          (sum, quote) => sum.add(quote.charge.mul(dto.links.length)),
+          new Prisma.Decimal(0),
+        );
         const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
-        if (wallet.balance.sub(wallet.reserved).lt(quote.charge.mul(dto.links.length)))
+        if (wallet.balance.sub(wallet.reserved).lt(totalCharge))
           throw new DomainError("INSUFFICIENT_BALANCE", "wallet.insufficient_balance", 409);
         await tx.orderBatch.create({ data: { id, requestHash } });
-        for (const link of dto.links)
-          await this.insertOrder(tx, userId, link, dto.quantity, randomUUID(), quote, id);
+        for (const link of dto.links) {
+          for (const quote of quotes) {
+            await this.insertOrder(tx, userId, link, dto.quantity, randomUUID(), quote, id);
+          }
+        }
       }
       // Each committed order has its own durable ORDER_CREATED outbox event.
       const orders = await tx.order.findMany({ where: { batchId: id, userId }, select: fields, orderBy: { id: 'asc' } });
@@ -177,7 +197,7 @@ export class OrdersService {
   }
   get(userId: string, publicId: string) {
     return this.prisma.order.findFirstOrThrow({
-      where: { publicId, userId },
+      where: { publicId, userId, AND: [userVisibleOrderWhere()] },
       include: {
         service: true,
         statusHistory: { orderBy: { createdAt: "asc" } },
@@ -198,6 +218,7 @@ export class OrdersService {
 
     const where: Prisma.OrderWhereInput = {
       userId,
+      AND: [userVisibleOrderWhere()],
       ...(group ? { service: { category: { name: group } } } : {}),
       ...(statusFilter ? { status: statusFilter } : {}),
       ...(trimmedSearch

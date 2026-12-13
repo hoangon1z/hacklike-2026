@@ -1,6 +1,7 @@
 import {
   ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsNumber, IsInt,
   IsISO8601,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -19,9 +20,13 @@ export class CreateOrderDto extends OrderSettingsDto {
 }
 
 export class CreateOrderBatchDto extends OrderSettingsDto {
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(10) @ArrayUnique()
+  @IsString({ each: true })
+  serviceIds?: string[];
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @ArrayUnique()
   @MaxLength(4096, { each: true })
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true }, { each: true })
   links!: string[];
   @IsNumber() @Min(0) expectedRate!: number;
+  @IsOptional() @IsObject() expectedRates?: Record<string, number>;
 }

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DepositMethod, Prisma } from '@prisma/client';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { WalletsService } from '../wallets/wallets.service';
 import { DomainError } from '../shared/domain-error';
@@ -9,6 +9,8 @@ import { CreateDepositDto } from './dto/create-deposit.dto';
 import { matchesSepayBank, sepayDepositAccounts, sepayAccounts, sepayConfigured, SepayBankAccount } from './sepay-config';
 import { sepayDepositAlert } from './sepay-deposit-alert';
 import { CryptoDepositsService } from './crypto-deposits.service';
+import { userVisibleDepositWhere } from '../shared/user-history-retention';
+import { formatDepositTransferContent, pickMatchingDepositCandidate } from './deposit-transfer-content';
 
 @Injectable()
 export class PaymentsService {
@@ -28,11 +30,12 @@ export class PaymentsService {
       ? (dto.bankAccountId?accounts.find(account=>account.id===dto.bankAccountId):accounts.length===1?accounts[0]:undefined)
       : undefined;
     if(dto.method===DepositMethod.BANKING&&!bank)throw new DomainError('BANK_ACCOUNT_REQUIRED','payment.bank_account_required',422);
-    const code=`SVN${randomBytes(5).toString('hex').toUpperCase()}`;
+    const user=await this.prisma.user.findUnique({where:{id:userId},select:{displayName:true,email:true}});
+    const code=formatDepositTransferContent(user?.displayName,user?.email);
     return this.prisma.depositRequest.create({data:{publicId:`DEP-${randomUUID().slice(0,8).toUpperCase()}`,userId,method:dto.method,status:'WAITING',requestedVnd:dto.amountVnd,paymentCode:code,banking:bank?{...bank}:Prisma.DbNull,expiresAt:new Date(Date.now()+30*60_000)}});
   }
   async list(userId:string){
-    const requests=await this.prisma.depositRequest.findMany({where:{userId},orderBy:{createdAt:'desc'},take:50});
+    const requests=await this.prisma.depositRequest.findMany({where:{userId,...userVisibleDepositWhere()},orderBy:{createdAt:'desc'},take:50});
     const bonuses=await this.prisma.walletTransaction.groupBy({by:['referenceId'],where:{wallet:{userId},type:'DEPOSIT_BONUS',referenceType:'DEPOSIT',referenceId:{in:requests.map(r=>r.id)}},_sum:{amount:true}});
     const amounts=new Map(bonuses.map(row=>[row.referenceId,String(row._sum.amount??0)]));
     return requests.map(r=>({...this.crypto.serialize(r),bonusVnd:amounts.get(r.id)??'0'}));
@@ -47,12 +50,25 @@ export class PaymentsService {
     const accounts=sepayAccounts(this.config);
     const receivingBank=accounts.find(account=>matchesSepayBank(account,payload.accountNumber,payload.gateway,payload.subAccount));
     if(!receivingBank)return {matched:false};
-    const match=content.toUpperCase().match(/SVN[A-F0-9]{10}/)?.[0];
+    const legacyMatch=content.toUpperCase().match(/SVN[A-F0-9]{10}/)?.[0];
     return this.prisma.$transaction(async tx=>{
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'sepay:'+externalId}))`;
       const existing=await tx.paymentTransaction.findUnique({where:{provider_externalId:{provider:'SEPAY',externalId}}});
       if(existing)return {matched:Boolean(existing.depositRequestId),duplicate:true};
-      const found=match?await tx.depositRequest.findUnique({where:{paymentCode:match}}):null;
+      let found=legacyMatch?await tx.depositRequest.findFirst({where:{paymentCode:legacyMatch},orderBy:{createdAt:'desc'}}):null;
+      if(!found){
+        const recentWindow=new Date(Date.now()-24*60*60*1000);
+        const candidates=await tx.depositRequest.findMany({
+          where:{method:'BANKING',status:{notIn:['REJECTED','MANUAL_REVIEW','COMPLETED','OVERPAID']},createdAt:{gte:recentWindow},paymentCode:{not:null}},
+          orderBy:{createdAt:'desc'},
+          take:200,
+        });
+        const bankMatchedCandidates=candidates.filter(candidate=>{
+          const snap=candidate.banking as SepayBankAccount|null|undefined;
+          return snap?matchesSepayBank(snap,payload.accountNumber,payload.gateway,payload.subAccount):accounts.length===1;
+        });
+        found=pickMatchingDepositCandidate(bankMatchedCandidates,content,amount);
+      }
       if(found)await tx.$queryRaw`SELECT id FROM "DepositRequest" WHERE id = ${found.id} FOR UPDATE`;
       const deposit=found?await tx.depositRequest.findUnique({where:{id:found.id}}):null;
       const snapshot=deposit?.banking as SepayBankAccount|null|undefined;

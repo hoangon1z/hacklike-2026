@@ -591,6 +591,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
   const [loadingServices, setLoadingServices] = useState(true);
   const [serviceId, setServiceId] = useState("");
   const [confirmedReactionId, setConfirmedReactionId] = useState("");
+  const [selectedReactionIds, setSelectedReactionIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [comments, setComments] = useState("");
   const [link, setLink] = useState("");
@@ -692,15 +693,36 @@ function OrderPage({ user }: { user?: SessionUser }) {
       const nextId = filtered.some((x) => String(x.id) === current)
         ? current
         : String(serviceGroups[0]?.variants[0]?.id ?? "");
-      if (nextId) setConfirmedReactionId(nextId);
+      if (nextId) {
+        setConfirmedReactionId(nextId);
+        setSelectedReactionIds((prev) => {
+          const group = serviceGroups.find(g => g.variants.some(v => String(v.id) === nextId));
+          const validPrev = prev.filter(id => group?.variants.some(v => String(v.id) === id));
+          return validPrev.length ? validPrev : [nextId];
+        });
+      } else {
+        setSelectedReactionIds([]);
+      }
       return nextId;
     });
   }, [requestedPlatform, requestedGroup, services]);
 
   const selected = filtered.find((x) => String(x.id) === serviceId);
   const selectedGroup = serviceGroups.find(group => group.variants.some(service => String(service.id) === serviceId));
+  const availableReactionCodes = (selectedGroup?.variants || [])
+    .map(v => serviceReaction(v))
+    .filter((r): r is ReactionCode => Boolean(r));
+  const fbReactionSet = new Set<ReactionCode>(['like', 'love', 'care', 'haha', 'wow', 'sad', 'angry']);
+  const canMultiSelectReactions = availableReactionCodes.length > 1 && availableReactionCodes.every(code => fbReactionSet.has(code));
+  const selectedVariants = canMultiSelectReactions
+    ? (selectedGroup?.variants ?? []).filter(v => selectedReactionIds.includes(String(v.id)))
+    : (selected ? [selected] : []);
+  const activeVariants = selectedVariants.length ? selectedVariants : (selected ? [selected] : []);
+  const selectedReactionCodes = activeVariants
+    .map(v => serviceReaction(v))
+    .filter((r): r is ReactionCode => Boolean(r));
   const reaction = selected ? serviceReaction(selected) : null;
-  const validReaction = !reaction || confirmedReactionId === serviceId;
+  const validReaction = !reaction || (canMultiSelectReactions ? selectedVariants.length > 0 : confirmedReactionId === serviceId);
   const reactionDetails = REACTIONS.find(item => item.code === reaction);
   const customComments = selected?.providerType === "Custom Comments";
   const commentLines = comments.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -714,8 +736,10 @@ function OrderPage({ user }: { user?: SessionUser }) {
       setQuantity(selected.min);
   }, [serviceId]);
 
+  const minQuantity = activeVariants.length ? Math.max(...activeVariants.map(v => v.min)) : (selected?.min ?? 1);
+  const maxQuantity = activeVariants.length ? Math.min(...activeVariants.map(v => v.max)) : selected?.max;
   const validQuantity = Boolean(
-    selected && orderQuantity >= selected.min && orderQuantity <= selected.max,
+    activeVariants.length > 0 && activeVariants.every(v => orderQuantity >= v.min && orderQuantity <= v.max),
   );
   const validLink = batchMode ? batch.links.length > 0 && !batch.errors.length : /^https?:\/\/\S+$/i.test(link.trim());
   const validSchedule =
@@ -724,8 +748,13 @@ function OrderPage({ user }: { user?: SessionUser }) {
       new Date(scheduledAt+'+07:00').getTime() >= Date.now() + 30_000);
   const total = selected ? (selected.price * orderQuantity) / 1000 : 0;
 
+  const isMultiOrder = batchMode || activeVariants.length > 1;
+  const linkCount = batchMode ? batch.links.length : 1;
+  const totalOrdersCount = linkCount * activeVariants.length;
+  const batchTooLarge = totalOrdersCount > 150;
   const perOrder = selected ? chargePerOrder(selected.price, orderQuantity) : 0;
-  const batchTotal = Math.round(perOrder * 100) * batch.links.length / 100;
+  const perLinkTotal = activeVariants.reduce((sum, v) => sum + chargePerOrder(v.price, orderQuantity), 0);
+  const batchTotal = Math.round(perLinkTotal * 100) * linkCount / 100;
 
   async function sendBatch(request: PendingBatch) {
     if (submitting.current) return;
@@ -737,7 +766,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
       const result = await api<BatchReceipt>('/orders/batch', {
         method: 'POST', headers: { 'idempotency-key': request.key }, body: JSON.stringify(request.body),
       });
-      setBatchReceipt(result); setBatchText(''); setPendingBatch(null);
+      setBatchReceipt(result); setBatchText(''); setLink(''); setPendingBatch(null);
       sessionStorage.removeItem(pendingKey);
       window.dispatchEvent(new Event('wallet-updated'));
     } catch (err) {
@@ -749,6 +778,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
         SERVICE_UNAVAILABLE: 'Server hiện không khả dụng.',
         ORDER_QUANTITY_OUT_OF_RANGE: 'Số lượng mỗi bài nằm ngoài giới hạn server.',
         INVALID_COMMENTS: 'Vui lòng kiểm tra nội dung bình luận.',
+        BATCH_TOO_LARGE: 'Tổng số đơn mỗi lần mua tối đa 150 đơn (số bài × số cảm xúc).',
         VALIDATION_ERROR: 'Dữ liệu chưa hợp lệ. Vui lòng kiểm tra lại danh sách link.',
       };
       if (errors[code]) {
@@ -777,9 +807,20 @@ function OrderPage({ user }: { user?: SessionUser }) {
       );
       return;
     }
-    if (batchMode) {
+    if (isMultiOrder) {
+      if (batchTooLarge) {
+        setFeedbackError(true);
+        setFeedback('Tổng số đơn mỗi lần mua tối đa 150 đơn (số bài × số cảm xúc).');
+        return;
+      }
+      const primary = activeVariants[0];
       await sendBatch({ key: crypto.randomUUID(), body: {
-        serviceId: selected.id.toString(), links: batch.links, quantity: orderQuantity, expectedRate: selected.price,
+        serviceId: String(primary.id),
+        serviceIds: activeVariants.map(v => String(v.id)),
+        links: batchMode ? batch.links : [link.trim()],
+        quantity: orderQuantity,
+        expectedRate: primary.price,
+        expectedRates: Object.fromEntries(activeVariants.map(v => [String(v.id), v.price])),
         comments: customComments ? commentLines.join('\n') : undefined,
         scheduledAt: scheduleEnabled ? new Date(scheduledAt + '+07:00').toISOString() : undefined,
       } });
@@ -842,39 +883,56 @@ function OrderPage({ user }: { user?: SessionUser }) {
     };
   });
 
-  const availableReactionCodes = (selectedGroup?.variants || [])
-    .map(v => serviceReaction(v))
-    .filter((r): r is ReactionCode => Boolean(r));
-
   const handleServiceSelect = (id: string) => {
     setServiceId(id);
     const s = filtered.find(x => String(x.id) === id);
     const r = s ? serviceReaction(s) : null;
     if (r) {
       setConfirmedReactionId(id);
+      setSelectedReactionIds([id]);
     } else {
       setConfirmedReactionId("");
+      setSelectedReactionIds([]);
     }
   };
 
   const handleReactionSelect = (code: ReactionCode) => {
     const variant = selectedGroup?.variants.find(v => serviceReaction(v) === code);
-    if (variant) {
-      setServiceId(String(variant.id));
-      setConfirmedReactionId(String(variant.id));
+    if (!variant) return;
+    const vid = String(variant.id);
+    if (canMultiSelectReactions) {
+      setSelectedReactionIds((prev) => {
+        const exists = prev.includes(vid);
+        if (exists) {
+          if (prev.length <= 1) return prev;
+          const next = prev.filter((id) => id !== vid);
+          if (serviceId === vid) {
+            setServiceId(next[0]);
+            setConfirmedReactionId(next[0]);
+          }
+          return next;
+        }
+        setServiceId(vid);
+        setConfirmedReactionId(vid);
+        return [...prev, vid];
+      });
+      return;
     }
+    setServiceId(vid);
+    setConfirmedReactionId(vid);
+    setSelectedReactionIds([vid]);
   };
 
   return (
     <div className="smm-customer-page-wrap">
       {pendingBatch && <section className="card batch-receipt" role="status">
-        <strong>Lần mua đang chờ xác nhận · {pendingBatch.body.links.length} đơn</strong>
+        <strong>Lần mua đang chờ xác nhận · {pendingBatch.body.links.length * (pendingBatch.body.serviceIds?.length ?? 1)} đơn</strong>
         <button className="secondary" disabled={busy} onClick={() => sendBatch(pendingBatch)}>Kiểm tra lại lần mua</button>
       </section>}
       {batchReceipt && <section className="card batch-receipt" aria-label="Kết quả mua nhiều đơn">
         <h2>Đã tạo {batchReceipt.orders.length} đơn</h2>
         <p>Mã lô {batchReceipt.batchId}. Theo dõi tiến trình từng đơn trong lịch sử.</p>
-        <ul>{batchReceipt.orders.map(order => <li key={order.publicId}><strong>{order.publicId}</strong> · {order.quantity} lượt · {formatVND(order.chargeAmount, 2)}<small>{order.link}</small></li>)}</ul>
+        <ul>{batchReceipt.orders.map(order => <li key={order.publicId}><strong>{order.publicId}</strong>{order.service?.displayName ? ` · ${order.service.displayName}` : ''} · {order.quantity} lượt · {formatVND(order.chargeAmount, 2)}<small>{order.link}</small></li>)}</ul>
         <NavLink to={'/orders?batch=' + encodeURIComponent(batchReceipt.batchId)} onClick={() => setBatchReceipt(null)}>Xem lịch sử lô</NavLink>
         <button className="secondary" onClick={() => setBatchReceipt(null)}>Đóng</button>
       </section>}
@@ -979,6 +1037,8 @@ function OrderPage({ user }: { user?: SessionUser }) {
               <ReactionSelector
                 availableCodes={availableReactionCodes}
                 selectedCode={reactionDetails?.code ?? availableReactionCodes[0]}
+                selectedCodes={selectedReactionCodes}
+                multiSelect={canMultiSelectReactions}
                 onSelect={handleReactionSelect}
                 disabled={busy}
               />
@@ -1005,20 +1065,28 @@ function OrderPage({ user }: { user?: SessionUser }) {
 
             {/* Số lượng */}
             <div className="smm-form-field">
-              <label className="smm-form-label">{batchMode ? "Số lượng mỗi bài" : "Số lượng"}</label>
+              <label className="smm-form-label">
+                {batchMode && activeVariants.length > 1
+                  ? "Số lượng mỗi cảm xúc / mỗi bài"
+                  : activeVariants.length > 1
+                    ? "Số lượng mỗi loại cảm xúc"
+                    : batchMode
+                      ? "Số lượng mỗi bài"
+                      : "Số lượng"}
+              </label>
               <input
                 className="smm-input-text"
                 type="number"
                 value={orderQuantity}
                 readOnly={customComments}
-                min={selected?.min ?? 1}
-                max={selected?.max}
+                min={minQuantity}
+                max={maxQuantity}
                 onChange={(e) => setQuantity(Number(e.target.value))}
               />
               {selected && !validQuantity && (
                 <small className="field-error">
-                  Nhập từ {selected.min.toLocaleString("vi-VN")} đến{" "}
-                  {selected.max.toLocaleString("vi-VN")}.
+                  Nhập từ {minQuantity.toLocaleString("vi-VN")} đến{" "}
+                  {(maxQuantity ?? selected.max).toLocaleString("vi-VN")}.
                 </small>
               )}
             </div>
@@ -1039,7 +1107,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
               <input
                 className="smm-input-text read-only"
                 readOnly
-                value={batchMode ? formatVND(batchTotal, 2) : selected ? `${new Intl.NumberFormat('vi-VN').format(Math.round(total))} VND` : "0 VND"}
+                value={isMultiOrder ? formatVND(batchTotal, 2) : selected ? `${new Intl.NumberFormat('vi-VN').format(Math.round(total))} VND` : "0 VND"}
               />
             </div>
 
@@ -1089,9 +1157,22 @@ function OrderPage({ user }: { user?: SessionUser }) {
               </div>
             )}
 
-            {batchMode && selected && <div className="batch-summary" aria-live="polite">
-              <strong>{batch.links.length} đơn × {orderQuantity} lượt mỗi bài = {batch.links.length * orderQuantity} lượt</strong>
-              <small>{formatVND(perOrder, 2)} mỗi đơn · Tổng giữ từ ví: {formatVND(batchTotal, 2)}</small>
+            {isMultiOrder && selected && <div className="batch-summary" aria-live="polite">
+              <strong>
+                {totalOrdersCount} đơn
+                {activeVariants.length > 1
+                  ? ` (${linkCount} bài × ${activeVariants.length} cảm xúc)`
+                  : ""}
+                {" × "}
+                {orderQuantity.toLocaleString("vi-VN")} lượt = {(totalOrdersCount * orderQuantity).toLocaleString("vi-VN")} lượt
+              </strong>
+              <small>
+                {activeVariants.length > 1
+                  ? `${selectedReactionCodes.map(c => REACTIONS.find(r => r.code === c)?.label ?? c).join(', ')} · `
+                  : `${formatVND(perOrder, 2)} mỗi đơn · `}
+                Tổng giữ từ ví: {formatVND(batchTotal, 2)}
+              </small>
+              {batchTooLarge && <small className="field-error">Tổng số đơn mỗi lần mua tối đa 150 đơn (số bài × số cảm xúc).</small>}
             </div>}
             {/* Bottom Actions: [ Mua ] [ Quản Lý ID ] */}
             <div className="smm-order-actions-row">
@@ -1102,14 +1183,14 @@ function OrderPage({ user }: { user?: SessionUser }) {
                   !validLink ||
                   !validQuantity ||
                   !validSchedule ||
-                  !validReaction || !!pendingBatch ||
+                  !validReaction || batchTooLarge || !!pendingBatch ||
                   busy
                 }
                 onClick={submit}
               >
                 {busy
                   ? "Đang ghi nhận…"
-                  : batchMode ? `Xác nhận mua ${batch.links.length} đơn` : scheduleEnabled
+                  : isMultiOrder ? `Xác nhận mua ${totalOrdersCount} đơn` : scheduleEnabled
                     ? "Xác nhận đặt lịch"
                     : "Mua"}
               </button>
@@ -1703,7 +1784,14 @@ function DepositPage({userId}:{userId:string}) {
           <div className="deposit-note"><Info size={17}/><p>{method === "BANKING" ? "Quét mã bằng ứng dụng ngân hàng, giữ nguyên số tiền và nội dung chuyển khoản." : "Tạo yêu cầu trước khi chuyển, chọn đúng mạng và chuyển đúng số USDT hiển thị trong thời hạn thanh toán. Lệnh mới dùng số USDT tròn. Hệ thống tự xác nhận; bạn không cần nhập TxID."} Số dư được cộng sau khi giao dịch được xác nhận.</p></div>
         </aside>
       </div>
-      {monitor.rows.length>0 && <section className="card deposit-history"><h2>Lịch sử nạp tiền gần đây</h2><div className="table-wrap"><table><thead><tr><th>Mã giao dịch</th><th>Số tiền</th><th>Đã cộng</th><th>Trạng thái</th></tr></thead><tbody>{monitor.rows.map(row=><tr key={row.publicId}><td>{row.publicId}</td><td>{formatVND(row.requestedVnd)}</td><td>{formatVND(row.creditedVnd)}{Number(row.bonusVnd??0)>0&&<small className="block">Thưởng thêm: {formatVND(row.bonusVnd)}</small>}</td><td>{depositStatusText(row.status)}</td></tr>)}</tbody></table></div></section>}
+      <section className="card deposit-history">
+        <h2>Lịch sử nạp tiền gần đây</h2>
+        <div className="deposit-history-notice" role="note">
+          <Info size={16} />
+          <span>Lưu ý: Lịch sử nạp tiền quá <strong>15 ngày</strong> sẽ tự động bị xóa khỏi hệ thống.</span>
+        </div>
+        {monitor.rows.length>0 ? <div className="table-wrap"><table><thead><tr><th>Mã giao dịch</th><th>Số tiền</th><th>Đã cộng</th><th>Trạng thái</th></tr></thead><tbody>{monitor.rows.map(row=><tr key={row.publicId}><td>{row.publicId}</td><td>{formatVND(row.requestedVnd)}</td><td>{formatVND(row.creditedVnd)}{Number(row.bonusVnd??0)>0&&<small className="block">Thưởng thêm: {formatVND(row.bonusVnd)}</small>}</td><td>{depositStatusText(row.status)}</td></tr>)}</tbody></table></div> : <div className="empty">Chưa có giao dịch nạp tiền nào trong 15 ngày gần đây.</div>}
+      </section>
       {monitor.notice && <NotificationDialog key={monitor.notice.id} title={monitor.notice.title} kind={monitor.notice.kind} autoCloseMs={4000} onClose={monitor.dismiss}>
         {monitor.notice.kind==='success'?<><p>Tiền nạp: <strong>{formatVND(monitor.notice.request.creditedVnd)}</strong></p>{Number(monitor.notice.request.bonusVnd??0)>0&&<p>Khuyến mãi đã cộng thêm: <strong>{formatVND(monitor.notice.request.bonusVnd)}</strong></p>}{monitor.notice.request.status==='OVERPAID'&&<p>Phần chuyển dư cần được đối soát riêng.</p>}</>:<p>{monitor.notice.kind==='error'?'Yêu cầu đã bị từ chối hoặc thanh toán không thành công. Liên hệ hỗ trợ nếu bạn đã chuyển tiền.':'Yêu cầu thanh toán đã bị hủy.'}</p>}
         <p>{monitor.notice.request.publicId}</p>

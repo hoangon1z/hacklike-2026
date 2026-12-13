@@ -1468,8 +1468,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 28px;
   padding: 8px 0 12px;
+}
+
+.smm-reaction-selected-summary {
+  font-size: 13px;
+  color: #1D4ED8;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+  padding: 8px 12px;
+  text-align: center;
 }
 
 .smm-reaction-item {
@@ -1854,6 +1865,25 @@
    ========================================================================== */
 .smm-history-container {
   width: 100%;
+}
+
+.smm-hist-retention-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-radius: 8px;
+  color: #92400E;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.smm-hist-retention-notice svg {
+  flex-shrink: 0;
+  color: #D97706;
 }
 
 .smm-hist-toolbar {

@@ -359,7 +359,7 @@ model DepositRequest {
   creditedVnd Decimal? @db.Decimal(20, 2)
   usdtRate Decimal? @db.Decimal(20, 2)
   expectedUsdt Decimal? @db.Decimal(20, 6)
-  paymentCode String? @unique
+  paymentCode String?
   banking Json?
   network String?
   destinationAddress String?
@@ -378,6 +378,7 @@ model DepositRequest {
   updatedAt DateTime @updatedAt
   @@index([status, expiresAt])
   @@index([receivingWalletId, fromBlock])
+  @@index([paymentCode])
 }
 
 model CryptoReceivingWallet {

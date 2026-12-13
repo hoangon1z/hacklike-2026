@@ -10,6 +10,7 @@ import { CurrentUser } from './auth/current-user.decorator';
 import { AuthUser } from './auth/auth.types';
 import { Roles } from './auth/roles.decorator';
 import { DomainError } from './shared/domain-error';
+import { getUserHistoryCutoffDate, userVisibleOrderWhere } from './shared/user-history-retention';
 import { AllowPasswordChange } from './auth/password-change.decorator';
 
 const feedAuthor = { id: true, displayName: true, avatar: { select: { version: true } } } as const;
@@ -161,9 +162,10 @@ export class AccountController {
     return {success:true,data:{updated:true}};
   }
   @Get('notifications') async notifications(@CurrentUser() user: AuthUser) {
+    const cutoff = getUserHistoryCutoffDate();
     const [history, payments, posts] = await Promise.all([
-      this.db.orderStatusHistory.findMany({where:{order:{userId:user.sub}},include:{order:{select:{publicId:true,publicMessage:true,service:{select:{category:{select:{name:true}}}}}}},orderBy:{createdAt:'desc'},take:50}),
-      this.db.walletTransaction.findMany({where:{wallet:{userId:user.sub},type:{in:['DEPOSIT','DEPOSIT_BONUS','REFUND']}},orderBy:{createdAt:'desc'},take:30}),
+      this.db.orderStatusHistory.findMany({where:{createdAt:{gte:cutoff},order:{userId:user.sub,AND:[userVisibleOrderWhere()]}},include:{order:{select:{publicId:true,publicMessage:true,service:{select:{category:{select:{name:true}}}}}}},orderBy:{createdAt:'desc'},take:50}),
+      this.db.walletTransaction.findMany({where:{createdAt:{gte:cutoff},wallet:{userId:user.sub},type:{in:['DEPOSIT','DEPOSIT_BONUS','REFUND']}},orderBy:{createdAt:'desc'},take:30}),
       this.db.announcement.findMany({where:{published:true},orderBy:{createdAt:'desc'},take:30}),
     ]);
     const events=[...history.map(x=>({id:`order:${x.id}`,title:`Đơn ${x.order.publicId}`,status:x.toStatus,content:'Trạng thái đơn hàng đã được cập nhật.',createdAt:x.createdAt,href:`/orders?group=${encodeURIComponent(x.order.service.category.name)}`})),...payments.map(x=>({id:`wallet:${x.id}`,title:x.type==='DEPOSIT'?'Nạp tiền thành công':x.type==='DEPOSIT_BONUS'?'Đã cộng thưởng nạp đầu tháng':'Hoàn tiền đơn hàng',content:`${Number(x.amount).toLocaleString('vi-VN')} VND đã được cộng vào tài khoản.`,createdAt:x.createdAt,href:'/deposit'})),...posts.map(x=>({id:`post:${x.id}:${x.updatedAt.getTime()}`,title:x.title,content:x.content,createdAt:x.updatedAt,href:'/dashboard'}))].sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()).slice(0,60);

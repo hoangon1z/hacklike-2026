@@ -4,6 +4,8 @@ import { ReactionCode, REACTIONS } from '../../serviceReactions';
 interface ReactionSelectorProps {
   availableCodes?: ReactionCode[];
   selectedCode?: string | null;
+  selectedCodes?: ReactionCode[];
+  multiSelect?: boolean;
   onSelect: (code: ReactionCode) => void;
   disabled?: boolean;
 }
@@ -139,6 +141,8 @@ const FB_REACTION_SVGS: Record<string, React.ReactNode> = {
 export function ReactionSelector({
   availableCodes,
   selectedCode,
+  selectedCodes,
+  multiSelect = false,
   onSelect,
   disabled = false,
 }: ReactionSelectorProps) {
@@ -148,13 +152,27 @@ export function ReactionSelector({
   }
 
   const codesToShow = availableCodes;
+  const activeCodes: ReactionCode[] = multiSelect
+    ? (selectedCodes ?? (selectedCode ? [selectedCode as ReactionCode] : []))
+    : (selectedCode ? [selectedCode as ReactionCode] : []);
+  const selectedLabels = activeCodes
+    .map((code) => REACTIONS.find((item) => item.code === code)?.label)
+    .filter(Boolean);
 
   return (
     <div className="smm-reactions-section">
-      <label className="smm-form-label">Chọn loại cảm xúc:</label>
-      <div className="smm-reaction-row" role="radiogroup" aria-label="Chọn loại cảm xúc">
+      <label className="smm-form-label">
+        {multiSelect
+          ? 'Chọn loại cảm xúc (có thể chọn nhiều loại cùng lúc):'
+          : 'Chọn loại cảm xúc:'}
+      </label>
+      <div
+        className="smm-reaction-row"
+        role={multiSelect ? 'group' : 'radiogroup'}
+        aria-label="Chọn loại cảm xúc"
+      >
         {codesToShow.map((code) => {
-          const isSelected = selectedCode === code;
+          const isSelected = activeCodes.includes(code);
           const reaction = REACTIONS.find((item) => item.code === code);
           return (
             <button
@@ -166,7 +184,7 @@ export function ReactionSelector({
               aria-checked={isSelected}
               aria-label={reaction?.label}
               title={reaction?.label}
-              role="radio"
+              role={multiSelect ? 'checkbox' : 'radio'}
             >
               <div className="smm-reaction-icon-wrap">
                 {FB_REACTION_SVGS[code] || <span className="smm-reaction-emoji">{reaction?.emoji ?? '👍'}</span>}
@@ -188,6 +206,11 @@ export function ReactionSelector({
           );
         })}
       </div>
+      {multiSelect && selectedLabels.length > 0 && (
+        <div className="smm-reaction-selected-summary">
+          Đã chọn <strong>{selectedLabels.length} loại</strong>: {selectedLabels.join(', ')}
+        </div>
+      )}
     </div>
   );
 }

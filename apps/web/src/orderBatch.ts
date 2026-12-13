@@ -1,10 +1,12 @@
 export type BatchPayload = {
-  serviceId: string; links: string[]; quantity: number; expectedRate: number;
+  serviceId: string; serviceIds?: string[]; links: string[]; quantity: number; expectedRate: number;
+  expectedRates?: Record<string, number>;
   comments?: string; scheduledAt?: string;
 };
 export type PendingBatch = { key: string; body: BatchPayload };
 export type BatchReceipt = { batchId: string; orders: {
   publicId: string; link: string; quantity: number; chargeAmount: string; status: string;
+  service?: { displayName: string };
 }[] };
 
 export function parseOrderLinks(text: string) {

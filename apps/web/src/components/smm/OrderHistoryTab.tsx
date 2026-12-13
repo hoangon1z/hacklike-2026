@@ -10,6 +10,7 @@ import {
   Inbox,
   AlertCircle,
   Check,
+  Info,
   PlusCircle,
 } from "lucide-react";
 import { api, ApiError } from "../../api";
@@ -242,6 +243,14 @@ export function OrderHistoryTab({ activeGroup, initialSearch = "", onNewOrderCli
           <span>{toastMessage}</span>
         </div>
       )}
+
+      {/* 15-day retention notice */}
+      <div className="smm-hist-retention-notice" role="note">
+        <Info size={16} />
+        <span>
+          Lưu ý: Để tối ưu hệ thống, lịch sử đơn hàng quá <strong>15 ngày</strong> sẽ tự động bị xóa khỏi tài khoản.
+        </span>
+      </div>
 
       {/* Top Toolbar */}
       <div className="smm-hist-toolbar">
