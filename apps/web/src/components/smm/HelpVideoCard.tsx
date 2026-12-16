@@ -11,7 +11,7 @@ export function HelpVideoCard() {
       </div>
       <div className="smm-video-body">
         <video className="smm-guide-video" aria-label="Video hướng dẫn đặt dịch vụ bình luận"
-          controls playsInline preload="none" src="/guides/commenthuongdan.mp4" />
+          controls playsInline preload="none" src="/guides/commenthuongdan-da-che-dau-trang.mp4" />
       </div>
     </section>
   );
