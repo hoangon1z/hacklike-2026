@@ -72,8 +72,8 @@ export function resolveThemeArtwork(preset: SiteThemePreset): {
   }
   if (preset === 'tet') {
     return {
-      hero: '/dinh-mui/De-Vay-chan-01.svg',
-      workflow: '/dinh-mui/De-Nhay-04.svg',
+      hero: '/optimized/hero-tet-3d.webp',
+      workflow: '/optimized/workflow-tet-3d.webp',
     };
   }
   return {
@@ -101,10 +101,10 @@ export function resolveThemeCopy(
   }
   if (preset === 'tet') {
     return {
-      badge: config.badgeText || (year === 2027 ? 'Tết Đinh Mùi 2027' : `Tết ${year}`),
-      greeting: config.greeting || `Chúc mừng năm mới`,
+      badge: config.badgeText || `Tết ${year}`,
+      greeting: config.greeting || `Chúc Mừng Năm Mới ${year}`,
       subtitle:
-        'Xuân an khang, vạn sự như ý.',
+        'An Khang Thịnh Vượng · Vạn Sự Như Ý — tăng tốc tương tác bứt phá đầu xuân.',
     };
   }
   return {

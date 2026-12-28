@@ -1,45 +1,13 @@
-html[data-theme="tet"] .hl-hero, .dm-banner, html[data-theme="tet"] .ha-art {
-  background: radial-gradient(ellipse at 74% 43%, #d93324, transparent 46%),
-    linear-gradient(118deg,#590921,#991426 58%,#740c20);
-  color:#fff5dd;
-  isolation:isolate;
-}
-html[data-theme="tet"] .hl-hero {min-height:0;padding-block:clamp(36px,5vw,85px);border-bottom:4px solid #efbd67}
-html[data-theme="tet"] .hl-hero .hl-hero-art {padding:0; height:auto;aspect-ratio:auto}
-html[data-theme="tet"] .hl-hero .hl-hero-copy h1,
-html[data-theme="tet"] .hl-hero .hl-text-link {color:#fff9ea}
-html[data-theme="tet"] .hl-hero .hl-hero-copy h1 span,
-html[data-theme="tet"] .hl-hero .hl-hero-reassurance svg {color:#ffd578}
-html[data-theme="tet"] .hl-hero .hl-hero-description,
-html[data-theme="tet"] .hl-hero .hl-hero-reassurance span {color:#ffe3d1}
-html[data-theme="tet"] .hl-hero .hl-eyebrow {display:none}
 .dm-tag {display:inline-block;letter-spacing:.11em;line-height:1.6;font-size:12px;font-weight:700;text-transform:uppercase;color:#ffe197;border-block:1px solid #f9cf7366;padding:9px 0;margin-bottom:16px}
 .dm-scene {position:relative;width:100%;aspect-ratio:5/4;color:#ffdd89;pointer-events:none;isolation:isolate}
-.dm-scene > svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.dm-moon {position:absolute;width:59%;aspect-ratio:1;top:12%;left:20.5%;border-radius:50%;background:linear-gradient(#fff4ce,#ffca69);box-shadow:0 0 0 6px #ae2420,0 0 0 8px #ffd67d,0 0 65px #feb13c99}
 html[data-theme="tet"] .dm-scene img.dm-goat {position:absolute;inset:7% auto auto 14%;width:72%;height:auto;max-width:none;animation:none;transform:none;filter:drop-shadow(0 12px 8px #580a1744)}
-.dm-burst {opacity:.65}
-@media (prefers-reduced-motion:no-preference) {
-  .dm-scene:not([data-motion="off"]) .dm-burst {animation:dm-pop 4s infinite both}
-  .dm-scene[data-motion="light"] .dm-burst {animation-duration:7s}
-  .dm-scene svg > g:nth-child(2) .dm-burst {animation-delay:-2.5s}
-  .dm-scene svg > g:nth-child(3) .dm-burst {animation-delay:-1s}
-}
-@keyframes dm-pop {
-  0% {transform:scale(.04);opacity:0}
-  3% {opacity:1}
-  16% {transform:scale(.92);opacity:1}
-  35%,100% {transform:translateY(16px) scale(1.18);opacity:0}
-}
-html[data-theme="tet"] .ha-art {border-radius:28px;overflow:hidden}
-html[data-theme="tet"] .ha-art::before {display:none}
 .dm-banner {display:grid;grid-template-columns:1.3fr 1fr;align-items:center;padding:20px 5%;margin-bottom:20px;overflow:hidden;border-radius:22px;border:1px solid #efbe72}
 .dm-banner .dm-scene {max-width:370px;justify-self:center}
 .dm-banner h2 {font: bold clamp(30px,3vw,48px)/1.15 Georgia,serif;color:#ffe19b;margin:0}
 .dm-banner p {color:#fff1da;margin:10px 0 22px}
 .dm-links {display:flex;gap:10px;flex-wrap:wrap}
 .dm-links a {display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;border:1px solid #ffdc92;border-radius:12px;color:#ffefca;font-size:14px;font-weight:700;text-decoration:none}
-html[data-theme="tet"] .hl-hero .hl-button-brand,.dm-links a:first-child {background:linear-gradient(#ffe7a1,#ffc45f);color:#691228;box-shadow:0 4px 0 #ac511e}
+.dm-links a:first-child {background:linear-gradient(#ffe7a1,#ffc45f);color:#691228;box-shadow:0 4px 0 #ac511e}
 .dm-links a:hover {filter:brightness(1.1);text-decoration:underline}
 @media(max-width:760px) {
   .dm-banner {grid-template-columns:1fr;text-align:center;padding:24px 14px 8px}
@@ -51,6 +19,8 @@ html[data-theme="tet"] .hl-hero .hl-button-brand,.dm-links a:first-child {backgr
 
 /* Tết Đại Việt — bảng chúc xuân */
 section.dm-banner {
+  isolation:isolate;
+  color:#fff5dd;
   position:relative;
   container-type:inline-size;
   background:radial-gradient(ellipse at 70% 45%,#d73b20 0%,transparent 51%),

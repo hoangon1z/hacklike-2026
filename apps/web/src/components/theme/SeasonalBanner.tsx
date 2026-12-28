@@ -37,17 +37,19 @@ function TetVideo({ animated }: { animated: boolean }) {
 }
 
 export function SeasonalDashboardBanner() {
-  const { effectivePreset, effectiveAnimation, copy, ready } = useSiteTheme();
+  const { effectivePreset, effectiveAnimation, copy, ready, serverConfig } = useSiteTheme();
   if (!ready || effectivePreset === 'default') return null;
 
   if (effectivePreset === 'noel') return <ChristmasBanner copy={copy} animated={effectiveAnimation !== 'off'} />;
+  const badge = serverConfig.badgeText || (serverConfig.year === 2027 ? 'Tết Đinh Mùi 2027' : copy.badge);
+  const greeting = serverConfig.greeting || 'Chúc mừng năm mới';
   return (
     <section className="dm-banner">
       <TetVideo animated={effectiveAnimation !== 'off'} />
       <div className="dm-copy">
-        <span className="dm-tag">{copy.greeting.toLowerCase().includes(copy.badge.toLowerCase()) ? 'Xuân Đại Việt' : copy.badge}</span>
-        <h2>{copy.greeting}</h2>
-        <p>{copy.subtitle}</p>
+        <span className="dm-tag">{greeting.toLowerCase().includes(badge.toLowerCase()) ? 'Xuân Đại Việt' : badge}</span>
+        <h2>{greeting}</h2>
+        <p>Xuân an khang, vạn sự như ý.</p>
         <div className="dm-links">
           <NavLink to="/order">Đặt dịch vụ ngay <ArrowUpRight size={16}/></NavLink>
           <NavLink to="/deposit"><Wallet size={16}/> Nạp tiền vào ví</NavLink>
