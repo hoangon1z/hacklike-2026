@@ -1223,8 +1223,60 @@ html[data-theme="noel"] .smm-dash-account-card {
 }
 
 html[data-theme="tet"] .smm-dash-account-card {
-  background: linear-gradient(135deg, #ffffff 0%, #fff1f2 52%, #fefce8 100%);
-  border-color: #fde68a;
+  container-type:inline-size;
+  background:#fffbf3;
+  border-color:#e3ad62;
+  box-shadow:0 4px 16px #7b261410;
+}
+html[data-theme="tet"] .smm-dash-account-card::before,
+html[data-theme="tet"] .smm-dash-account-card::after {display:none}
+
+html[data-theme="tet"] .smm-dash-account-top {
+  background:linear-gradient(106deg,#ffe7bc,#fff9eb 30%,#fff1d9 73%,#ffdeb0);
+}
+html[data-theme="tet"] .smm-dash-account-top::before,
+html[data-theme="tet"] .smm-dash-account-top::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:-1;
+}
+html[data-theme="tet"] .smm-dash-account-top::before {
+  background:url('/dinh-mui/dong-son.svg') -49px center/224px auto no-repeat;
+  mix-blend-mode:multiply;
+  opacity:.32;
+  mask-image:linear-gradient(90deg,#000 96px,transparent 164px);
+}
+html[data-theme="tet"] .smm-dash-account-top::after {
+  background:url('/dinh-mui/xuan-ha-noi.svg') right bottom/contain no-repeat;
+  left:auto;
+  width:clamp(0px,100% - 435px,336px);
+  mask-image:linear-gradient(90deg,transparent 3%,#000 38%);
+}
+html[data-theme="tet"] .smm-dash-username,
+html[data-theme="tet"] .smm-dash-metric-value {color:#531522}
+html[data-theme="tet"] .smm-dash-user-sub,
+html[data-theme="tet"] .smm-dash-metric-label {color:#785343}
+html[data-theme="tet"] .smm-dash-divider {
+  border-color:transparent;
+  background:linear-gradient(90deg,#f6d19b,#bd7029,#f6d19b) border-box;
+}
+html[data-theme="tet"] .smm-dash-metrics {
+  background:linear-gradient(180deg,#fffbf2,#fffdf8);
+}
+html[data-theme="tet"] .smm-dash-metric-icon {
+  background:linear-gradient(145deg,#fffbec,#ffe3ad);
+  border-color:#ebbf78;
+  box-shadow:inset 0 0 0 2px #fff6df;
+  color:#9f2031;
+}
+@container (max-width:620px) {
+  html[data-theme="tet"] .smm-dash-account-top::after {
+    width:55%;
+    opacity:.14;
+    mask-image:linear-gradient(90deg,transparent,#000);
+  }
 }
 
 /* Dashboard 3D Seasonal Banner */

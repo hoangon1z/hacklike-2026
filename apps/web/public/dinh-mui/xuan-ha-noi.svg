@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 380 140">
+ <defs>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ed523b"/><stop offset="1" stop-color="#ffbb54"/></linearGradient>
+  <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#ffe6ad"/><stop offset="1" stop-color="#fff5dc"/></linearGradient>
+  <g id="flower">
+   <path fill="currentColor" d="M0-3C-9-11 7-13 3-4C11-10 13 4 4 2C14 8 0 14 0 5C-4 14-14 4-5 2C-15-1-6-11 0-3Z"/>
+   <circle r="3" fill="#ffc540"/><circle r="1.4" fill="#b73a20"/>
+  </g>
+  <path id="bird" d="M0 0Q8-1 12 4Q17-3 27-2Q16 1 12 8Q8 3 0 0" fill="#9c402e"/>
+ </defs>
+ <circle cx="205" cy="67" r="52" fill="none" stroke="#efad50"/>
+ <circle cx="205" cy="67" r="48" fill="url(#sun)"/>
+ <path fill="#ffefd3" d="M100 53h59q9-13 20 0h28q5 4-3 5H100ZM202 37h40q7-11 16 0h40v3h-96Z"/>
+ <path fill="#edbc80" d="M0 85Q25 66 42 73T86 67L118 44Q127 37 141 53L164 70Q187 78 202 67L228 54L280 73L333 36L380 65V110H0Z"/>
+ <path fill="#d98a5c" d="M0 92L53 69Q65 63 82 75L96 80Q112 86 140 68T200 85L242 93L300 62Q315 57 328 67T380 47V110H0Z"/>
+ <path fill="#a94034" d="M0 108Q42 92 70 98T135 87Q156 76 185 94T270 93Q300 78 317 87T380 69V112H0Z"/>
+ <path fill="url(#lake)" d="M0 105H380V140H0Z"/>
+ <g fill="none" stroke="#db8650" stroke-linecap="round">
+  <path d="M56 108h105m-53 6h28m35 0h92m-70 5h61m-40 5h22m56-12h78m-53 5h28M50 123h72m26 7h45"/>
+  <path stroke-width="2" d="M200 109h52m-40 4h20m-27 4h27m-18 4h18"/>
+ </g>
+ <use xlink:href="#bird" transform="translate(130 29) rotate(-12) scale(.8)"/>
+ <use xlink:href="#bird" transform="translate(105 19) scale(.5)"/>
+ <use xlink:href="#bird" transform="translate(162 35) scale(.46)"/>
+ <!-- Chùa Một Cột -->
+ <g transform="translate(244 0)" stroke-linejoin="round">
+  <path fill="#88212a" d="M-6 82H6V108H-6ZM-37 79L-8 96H8L37 79H28L4 90H-4L-28 79Z"/>
+  <path fill="#ffd379" stroke="#821e27" stroke-width="2" d="M-31 55H31V78H-31Z"/>
+  <path fill="#901b26" d="M-29 56H29V60H-29ZM-27 60H-18V77H-27ZM-12 62H12V78H-12ZM18 60H27V77H18Z"/>
+  <path stroke="#ffcf68" fill="#831826" stroke-width="1.2" d="M-45 82H45V76H-45ZM-43 75V67H43V75M-43 71H43M-32 67V76M-21 67V76M-10 67V76M0 67V76M10 67V76M21 67V76M32 67V76"/>
+  <path fill="#721929" d="M-57 38Q-53 57-32 58H32Q53 57 57 38Q46 50 22 33H-22Q-46 50-57 38Z"/>
+  <path fill="#b62a25" stroke="#ffcc68" d="M-53 44Q-38 48-21 33H21Q38 48 53 44Q43 54 0 50Q-43 54-53 44Z"/>
+  <path stroke="#80182a" fill="none" stroke-width="2.4" d="M-30 26Q-29 33-20 33H20Q29 33 30 26M-14 33Q-8 32-5 27L0 31L5 27Q8 32 14 33"/>
+  <circle cy="25" r="3.5" fill="#c83724"/>
+  <path fill="#90232a" stroke="#ffc879" d="M39 82L80 108H67L28 82ZM38 71L82 99V103L38 75Z"/>
+ </g>
+ <path fill="#93212c" d="M380 94Q345 102 327 115T278 129Q325 126 380 116Z"/>
+ <g stroke="#77302a" fill="none" stroke-linecap="round">
+  <path stroke-width="5" d="M388 6L355 22L335 20L304 32L277 29"/>
+  <path stroke-width="2" d="M354 22L339 47L317 54M335 20L310 9L283 12M316 27L299 44M355 22L364 41L378 48M309 9L301 0"/>
+ </g>
+ <g color="#df3648">
+  <use xlink:href="#flower" x="344" y="23"/><use xlink:href="#flower" x="309" y="11"/>
+  <use xlink:href="#flower" x="368" y="42"/><use xlink:href="#flower" x="298" y="34"/>
+  <use xlink:href="#flower" transform="translate(328 51) scale(.8)"/>
+ </g>
+ <g color="#ff8790">
+  <use xlink:href="#flower" x="322" y="25"/><use xlink:href="#flower" x="356" y="10"/>
+  <use xlink:href="#flower" transform="translate(280 29) scale(.65)"/>
+  <use xlink:href="#flower" transform="translate(290 11) scale(.65)"/>
+  <use xlink:href="#flower" transform="translate(346 42) scale(.75)"/>
+  <use xlink:href="#flower" transform="translate(299 46) scale(.5)"/>
+ </g>
+</svg>

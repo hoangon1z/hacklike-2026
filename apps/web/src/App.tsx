@@ -22,7 +22,6 @@ import {
   Reindeer3D,
   Snowflake3D,
   TetBlossom3D,
-  TetEnvelopeAndCoins3D,
   TetLantern3D,
 } from './components/theme/SeasonalVectors';
 import { notifySiteThemeUpdated, useSiteTheme } from './theme/SiteThemeContext';
@@ -3717,15 +3716,21 @@ function SettingsPage() {
               role="radio"
               aria-checked={data.themePreset === "tet"}
               className={`theme-preset-tile is-tet ${data.themePreset === "tet" ? "active" : ""}`}
-              onClick={() => set("themePreset", "tet")}
+              onClick={() => {
+                if (data.themePreset !== "tet" || data.themeYear !== 2027) {
+                  setYearDraft("2027");
+                  set("themeYear", 2027);
+                  set("themePreset", "tet");
+                }
+              }}
             >
               <div className="theme-preset-preview is-tet">
                 <TetLantern3D size={48} />
-                <TetEnvelopeAndCoins3D size={50} />
+                <img src="/dinh-mui/De-Nhay-04.svg" width="64" height="64" alt="" />
                 <TetBlossom3D size={48} variant="mai" />
               </div>
-              <b>Tết Nguyên Đán ({data.themeYear})</b>
-              <small>Hoa mai & đào rơi, pháo hoa nhẹ, lồng đèn, lì xì 3D & số năm tùy chỉnh.</small>
+              <b>Tết Đinh Mùi 2027</b>
+              <small>Dê Đinh Mùi vẫy chân, nhảy múa bên đèn lồng và pháo hoa.</small>
             </button>
           </div>
           <div className="theme-fields-row">

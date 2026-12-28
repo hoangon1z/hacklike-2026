@@ -36,7 +36,7 @@ export function sanitizeSiteTheme(input: unknown): SiteThemeConfig {
   const year =
     Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2099
       ? parsedYear
-      : preset === 'noel' ? 2027 : DEFAULT_SITE_THEME.year;
+      : preset !== 'default' ? 2027 : DEFAULT_SITE_THEME.year;
   const greeting =
     typeof raw.greeting === 'string' ? raw.greeting.trim().slice(0, 120) : '';
   const badgeText =
@@ -72,8 +72,8 @@ export function resolveThemeArtwork(preset: SiteThemePreset): {
   }
   if (preset === 'tet') {
     return {
-      hero: '/optimized/hero-tet-3d.webp',
-      workflow: '/optimized/workflow-tet-3d.webp',
+      hero: '/dinh-mui/De-Vay-chan-01.svg',
+      workflow: '/dinh-mui/De-Nhay-04.svg',
     };
   }
   return {
@@ -101,10 +101,10 @@ export function resolveThemeCopy(
   }
   if (preset === 'tet') {
     return {
-      badge: config.badgeText || `Tết ${year}`,
-      greeting: config.greeting || `Chúc Mừng Năm Mới ${year}`,
+      badge: config.badgeText || (year === 2027 ? 'Tết Đinh Mùi 2027' : `Tết ${year}`),
+      greeting: config.greeting || `Chúc mừng năm mới`,
       subtitle:
-        'An Khang Thịnh Vượng · Vạn Sự Như Ý — tăng tốc tương tác bứt phá đầu xuân.',
+        'Xuân an khang, vạn sự như ý.',
     };
   }
   return {

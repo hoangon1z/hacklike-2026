@@ -43,7 +43,7 @@ export function siteThemeConfig(
   const year =
     Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2099
       ? parsedYear
-      : preset === 'noel' ? 2027 : currentVietnamYear(now);
+      : preset !== 'default' ? 2027 : currentVietnamYear(now);
 
   const rawGreeting = values[SITE_THEME_KEYS.themeGreeting];
   const greeting =

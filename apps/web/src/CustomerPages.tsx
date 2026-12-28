@@ -9,10 +9,6 @@ import { api, ApiError, SessionUser } from './api';
 import './customer-design.css';
 import { SeasonalDashboardBanner } from './components/theme/SeasonalBanner';
 import { useSiteTheme } from './theme/SiteThemeContext';
-import {
-  TetBlossom3D,
-  TetLantern3D,
-} from './components/theme/SeasonalVectors';
 import { ArrowDownLeft, ArrowUpRight, Bell, BookOpen, Calendar, Check, CheckCircle2, ChevronRight, CircleDollarSign, ClipboardList, Clock, CreditCard, Eye, EyeOff, Headphones, Lock, Mail, Megaphone, Plus, Send, Settings2, ShieldAlert, ShieldCheck, Sparkles, Tag, TrendingUp, UserRound, Wallet } from 'lucide-react';
 
 type Notification={id:string;title:string;content:string;status?:string;createdAt:string;href:string;read:boolean};
@@ -178,12 +174,6 @@ export function DashboardHome() {
         <div className="smm-dash-left">
           {/* Top Account Overview Card */}
           <section className="smm-dash-account-card">
-            {ready && effectivePreset === 'tet' && (
-              <div className="hl-dash-card-ornament" aria-hidden="true">
-                <TetLantern3D size={42} className="hl-card-ornament-a" />
-                <TetBlossom3D size={62} variant="dao" className="hl-card-ornament-b" />
-              </div>
-            )}
             {ready && effectivePreset === 'noel' ? (
               <ChristmasProfileHeader user={user} role={role} initials={initials} />
             ) : (
