@@ -1,3 +1,4 @@
+import { freshCatalog, lockCatalog, priceHistory, safeRate } from '../services/pricing';
 import { Body, Controller, Get, Param, Patch, Put, Post } from "@nestjs/common";
 import { ProviderHealthService } from '../provider/provider-health.service';
 import { sepayConfigured } from '../payments/sepay-config';
@@ -90,7 +91,7 @@ export class AdminController {
         where: {
           adminEnabled: true,
           providerEnabled: true,
-          systemEnabled: true,
+          systemEnabled: true, category:{enabled:true},
         },
       }),
       this.prisma.providerState.findUnique({ where: { id: "primary" } }),
@@ -175,114 +176,70 @@ export class AdminController {
       }),
     };
   }
-  @Patch("services/:id") async updateService(
-    @Param("id") id: string,
-    @Body() dto: UpdateServiceDto,
-  ) {
-    const current = await this.prisma.service.findUniqueOrThrow({
-      where: { id },
-    });
-    const margin =
-      dto.minimumSafeMargin === undefined
-        ? current.minimumSafeMargin
-        : new Prisma.Decimal(dto.minimumSafeMargin);
-    const rate = this.services.calculateSellingRate(
-      current.providerRate,
-      dto.pricingMode ?? current.pricingMode,
-      dto.markupValue === undefined
-        ? current.markupValue
-        : new Prisma.Decimal(dto.markupValue),
-    );
-    if (
-      dto.adminEnabled !== false &&
-      !this.services.isSellingRateSafe(current.providerRate, rate, margin)
-    )
-      throw new DomainError(
-        "UNSAFE_SELLING_PRICE",
-        "service.unsafe_selling_price",
-        409,
-      );
-    return {
-      success: true,
-      data: await this.prisma.service.update({
-        where: { id },
-        data: {
-          ...dto,
-          ...(dto.displayName !== undefined ? { displayName: dto.displayName.trim() } : {}),
-          sellingRate: rate,
-          systemEnabled: this.services.isSellingRateSafe(
-            current.providerRate,
-            rate,
-            margin,
-          ),
-        },
-      }),
-    };
+  @Get("services-sync/status") async catalogStatus() {
+    const rows=await this.prisma.systemSetting.findMany({where:{key:{in:['CATALOG_SUCCESS','CATALOG_FAILURE']}}});
+    return {success:true,data:Object.fromEntries(rows.map(r=>[r.key,{time:r.updatedAt,result:r.value}]))};
   }
-  @Patch("services-status/bulk") async bulkServiceStatus(
-    @Body() dto: BulkServiceStatusDto,
-  ) {
-    if (dto.enabled) {
-      const services = await this.prisma.service.findMany({
-        where: { id: { in: dto.ids } },
-      });
-      if (
-        services.some(
-          (service) =>
-            !this.services.isSellingRateSafe(
-              service.providerRate,
-              service.sellingRate,
-              service.minimumSafeMargin,
-            ),
-        )
-      )
-        throw new DomainError(
-          "UNSAFE_SELLING_PRICE",
-          "service.unsafe_selling_price",
-          409,
-        );
-    }
-    const result = await this.prisma.service.updateMany({
-      where: { id: { in: dto.ids } },
-      data: { adminEnabled: dto.enabled },
-    });
-    return { success: true, data: { updated: result.count } };
+  @Get("services/:id/history") async history(@Param("id") id:string) {
+    return {success:true,data:await this.prisma.servicePriceHistory.findMany({where:{serviceId:id},orderBy:{createdAt:'desc'},take:30})};
   }
-  @Patch("services-pricing/bulk") async bulkServicePricing(
-    @Body() dto: BulkServicePricingDto,
-  ) {
-    const services = await this.prisma.service.findMany({
-      where: { id: { in: dto.ids } },
+  @Patch("services/:id") async updateService(@Param("id") id:string,@Body() dto:UpdateServiceDto) {
+    return this.prisma.$transaction(async tx=>{
+      await lockCatalog(tx);
+      const current=await tx.service.findUniqueOrThrow({where:{id}});
+      const {approve,version,...fields}=dto;
+      if ((approve && !version) || (version && current.updatedAt.toISOString()!==version))
+        throw new DomainError('CATALOG_CHANGED','service.changed',409);
+      const margin=new Prisma.Decimal(dto.minimumSafeMargin ?? current.minimumSafeMargin);
+      const mode=dto.pricingMode ?? current.pricingMode;
+      const markup=new Prisma.Decimal(dto.markupValue ?? current.markupValue);
+      const rate=this.services.calculateSellingRate(current.providerRate,mode,markup).toDecimalPlaces(6);
+      const safe=safeRate(current.providerRate,rate,margin);
+      if ((approve && (!current.providerEnabled || !await freshCatalog(tx))) || (!safe && (approve || dto.adminEnabled)))
+        throw new DomainError('UNSAFE_SELLING_PRICE','service.unsafe_selling_price',409);
+      if (approve || !rate.eq(current.sellingRate) || !margin.eq(current.minimumSafeMargin) || mode!==current.pricingMode || !markup.eq(current.markupValue))
+        await tx.servicePriceHistory.create({data:priceHistory(current,current.providerRate,rate,approve?'ADMIN_APPROVE':'ADMIN_EDIT')});
+      const data=await tx.service.update({where:{id},data:{...fields,
+        ...(dto.displayName!==undefined?{displayName:dto.displayName.trim()}:{}),
+        sellingRate:rate,systemEnabled:safe && (current.systemEnabled || !!approve)}});
+      return {success:true,data};
     });
-    let suspended = 0;
-    await this.prisma.$transaction(async (tx) => {
-      for (const service of services) {
-        const markup = new Prisma.Decimal(dto.markupValue);
-        const margin = new Prisma.Decimal(dto.minimumSafeMargin);
-        const sellingRate = this.services.calculateSellingRate(
-          service.providerRate,
-          dto.pricingMode,
-          markup,
-        );
-        const safe = this.services.isSellingRateSafe(
-          service.providerRate,
-          sellingRate,
-          margin,
-        );
-        if (!safe) suspended++;
-        await tx.service.update({
-          where: { id: service.id },
-          data: {
-            pricingMode: dto.pricingMode,
-            markupValue: markup,
-            minimumSafeMargin: margin,
-            sellingRate,
-            systemEnabled: safe,
-          },
-        });
+  }
+  @Patch("services-status/bulk") async bulkServiceStatus(@Body() dto:BulkServiceStatusDto) {
+    return this.prisma.$transaction(async tx=>{
+      await lockCatalog(tx);
+      const where={id:{in:dto.ids}};
+      if (dto.enabled) {
+        const rows=await tx.service.findMany({where});
+        if(rows.some(s=>!s.providerEnabled || !s.systemEnabled || !safeRate(s.providerRate,s.sellingRate,s.minimumSafeMargin)))
+          throw new DomainError('UNSAFE_SELLING_PRICE','service.unsafe_selling_price',409);
       }
+      const result=await tx.service.updateMany({where,data:{adminEnabled:dto.enabled}});
+      return {success:true,data:{updated:result.count}};
     });
-    return { success: true, data: { updated: services.length, suspended } };
+  }
+  @Patch("services-pricing/bulk") async bulkServicePricing(@Body() dto:BulkServicePricingDto) {
+    return this.prisma.$transaction(async tx=>{
+      await lockCatalog(tx);
+      const rows=await tx.service.findMany({where:{id:{in:dto.ids}}});
+      if(rows.length!==dto.ids.length || rows.some(r=>dto.versions && dto.versions[dto.ids.indexOf(r.id)]!==r.updatedAt.toISOString()))
+        throw new DomainError('CATALOG_CHANGED','service.changed',409);
+      const markupValue=new Prisma.Decimal(dto.markupValue);
+      const minimumSafeMargin=new Prisma.Decimal(dto.minimumSafeMargin);
+      let suspended=0;
+      const history:Prisma.ServicePriceHistoryCreateManyInput[]=[];
+      for(const s of rows) {
+        const sellingRate=this.services.calculateSellingRate(s.providerRate,dto.pricingMode,markupValue).toDecimalPlaces(6);
+        const systemEnabled=s.systemEnabled && safeRate(s.providerRate,sellingRate,minimumSafeMargin);
+        if(!systemEnabled) suspended++;
+        if(s.pricingMode===dto.pricingMode && s.markupValue.eq(markupValue) && s.minimumSafeMargin.eq(minimumSafeMargin)
+          && s.sellingRate.eq(sellingRate) && s.systemEnabled===systemEnabled) continue;
+        history.push(priceHistory(s,s.providerRate,sellingRate,'ADMIN_BULK'));
+        await tx.service.update({where:{id:s.id},data:{pricingMode:dto.pricingMode,markupValue,minimumSafeMargin,sellingRate,systemEnabled}});
+      }
+      if(history.length) await tx.servicePriceHistory.createMany({data:history});
+      return {success:true,data:{updated:history.length,suspended}};
+    },{timeout:120_000});
   }
   @Get("orders") async orders() {
     return {
@@ -388,6 +345,12 @@ export class AdminController {
         key !== "providerLowBalanceThreshold" && value !== undefined,
     ) as Array<[keyof typeof SETTING_KEYS, unknown]>;
     await this.prisma.$transaction(async (tx) => {
+      if(dto.providerRateMultiplier!==undefined) {
+        await lockCatalog(tx);
+        const previous=await tx.systemSetting.findUnique({where:{key:'PROVIDER_RATE_MULTIPLIER'}});
+        if(Number(previous?.value ?? 25000)!==dto.providerRateMultiplier)
+          await tx.systemSetting.deleteMany({where:{key:'CATALOG_SUCCESS'}});
+      }
       for (const [field, value] of entries) {
         const isPublic = [
           "supportTelegram",

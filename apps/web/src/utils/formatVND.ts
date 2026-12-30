@@ -9,24 +9,24 @@ export function formatVND(amount: unknown, maximumFractionDigits = 0): string {
     : 0;
   const safeValue = Number.isFinite(value) ? (value === 0 ? 0 : value) : 0;
   if (maximumFractionDigits === 0) {
-    return `${vndIntl.format(Math.round(safeValue))} ₫`;
+    return `${vndIntl.format(Math.round(safeValue))}\u00a0₫`;
   }
   return `${new Intl.NumberFormat('vi-VN', {
     minimumFractionDigits: 0,
     maximumFractionDigits,
-  }).format(safeValue)} ₫`;
+  }).format(safeValue)}\u00a0₫`;
 }
 
 /** Formats the price for 1 interaction (e.g. 22 ₫ or 14,994 ₫) */
 export function formatUnitVND(ratePer1000: number): string {
   const unit = ratePer1000 / 1000;
   if (Number.isInteger(unit)) {
-    return `${vndIntl.format(unit)} ₫`;
+    return `${vndIntl.format(unit)}\u00a0₫`;
   }
   return `${new Intl.NumberFormat('vi-VN', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 3,
-  }).format(unit)} ₫`;
+  }).format(unit)}\u00a0₫`;
 }
 
 /** Formats raw unit rate number for input (e.g. 22 or 14.994) */
@@ -43,5 +43,5 @@ export function formatUnitNumber(ratePer1000: number): string {
 
 /** Canonical rate per 1.000 interactions: e.g. 14.994 ₫ */
 export function formatRate1000(ratePer1000: number): string {
-  return `${vndIntl.format(Math.round(ratePer1000))} ₫`;
+  return `${vndIntl.format(Math.round(ratePer1000))}\u00a0₫`;
 }

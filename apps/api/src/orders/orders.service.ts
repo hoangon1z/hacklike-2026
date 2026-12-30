@@ -1,3 +1,4 @@
+import { freshCatalog, safeRate } from "../services/pricing";
 import { ConflictException, Injectable } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Prisma, OrderStatus } from "@prisma/client";
@@ -30,6 +31,8 @@ export class OrdersService {
     }
     const order = await this.prisma.$transaction(async tx => {
       const quote = await this.quote(tx, dto);
+      if (dto.expectedRate !== undefined && (dto.expectedRate === null || !quote.service.sellingRate.eq(dto.expectedRate)))
+        throw new DomainError("SERVICE_PRICE_UPDATED", "service.price_updated", 409);
       return this.insertOrder(tx, userId, dto.link, dto.quantity, idempotencyKey, quote);
     });
     await this.queue.add("submit", { orderId: order.id }, { jobId: `submit-${order.id}`, attempts: 1, removeOnComplete: 1000 });
@@ -112,7 +115,7 @@ export class OrdersService {
           id: dto.serviceId,
           adminEnabled: true,
           providerEnabled: true,
-          systemEnabled: true,
+          systemEnabled: true, category:{enabled:true},
         },
       });
       if (!service)
@@ -131,8 +134,8 @@ export class OrdersService {
       if (!customComments && commentLines.length)
         throw new DomainError("INVALID_COMMENTS", "order.invalid_comments", 422);
       if (
-        lossProtection?.value !== false &&
-        service.sellingRate.lt(service.providerRate)
+        !await freshCatalog(tx) || !safeRate(service.providerRate,service.sellingRate,
+          lossProtection?.value === false ? new Prisma.Decimal(0) : service.minimumSafeMargin)
       )
         throw new DomainError(
           "SERVICE_PRICE_UPDATED",
@@ -207,7 +210,7 @@ export class OrdersService {
     return this.prisma.order.findFirstOrThrow({
       where: { publicId, userId, AND: [userVisibleOrderWhere()] },
       include: {
-        service: true,
+        service: {select:{displayName:true,category:{select:{name:true}}}},
         statusHistory: { orderBy: { createdAt: "asc" } },
       },
     });
@@ -252,8 +255,7 @@ export class OrdersService {
             service: {
               select: {
                 displayName: true,
-                providerServiceId: true,
-                providerName: true,
+
                 category: { select: { name: true } },
               },
             },
@@ -273,8 +275,7 @@ export class OrdersService {
         service: {
           select: {
             displayName: true,
-            providerServiceId: true,
-            providerName: true,
+
             category: { select: { name: true } },
           },
         },

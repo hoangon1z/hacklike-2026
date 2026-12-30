@@ -24,7 +24,7 @@ function fixture(options={}){
   outboxEvent:{create:async()=>{events.push('outbox');},createMany:async()=>{}},orderStatusHistory:{create:async()=>{}},auditLog:{create:async()=>{}},
  };
  const service=new ManagementService({$transaction:async fn=>fn(tx)},{deposit:async()=>{credits++;},release:async()=>events.push('release')},{status:async()=>({status:'Pending'})},{get:()=>null},{add:async()=>{}});
- return {service,events,wallet,credits:()=>credits,ledger:()=>ledger};
+ return {service,events,wallet,tx,order,credits:()=>credits,ledger:()=>ledger};
 }
 test('provider balance uses consistent VND units and fails closed for unknown currencies',()=>{
  assert.equal(providerBalanceVnd('10','USD',25000).toNumber(),250000);
@@ -89,7 +89,7 @@ test('order listing includes latest rejection evidence needed by admin cancel bu
  const db={order:{findMany:async options=>{query=options;return[];},count:async()=>0},$transaction:async queries=>Promise.all(queries)};
  const service=new ManagementService(db,{}, {}, {}, {});
  await service.orders({page:1,pageSize:25});
- assert.deepEqual(query.include.attempts,{orderBy:{attempt:'desc'},take:1,select:{outcome:true,safeErrorCode:true,providerHttpStatus:true}});
+ assert.deepEqual(query.include.attempts,{orderBy:{attempt:'desc'},take:1,select:{outcome:true,safeErrorCode:true,safeProviderReason:true,providerHttpStatus:true}});
 });
 
 test('admin can requeue explicitly rejected orders but cannot resend unknown or accepted submissions',async()=>{
@@ -98,5 +98,63 @@ test('admin can requeue explicitly rejected orders but cannot resend unknown or 
   const result=f.service.orderAction('order',{action:'RETRY',reason:'Send one additional request'},superUser);
   if(allowed){assert.equal((await result).status,'QUEUED');assert.ok(!f.events.includes('release'));assert.equal(f.events.filter(e=>e==='outbox').length,1);await assert.rejects(f.service.orderAction('order',{action:'RETRY',reason:'Repeated click'},superUser),e=>e.code==='ADMIN_ACTION_NOT_ALLOWED');assert.equal(f.events.filter(e=>e==='outbox').length,1);}
   else await assert.rejects(result,e=>e.code==='ADMIN_ACTION_NOT_ALLOWED');
+ }
+});
+
+function sourceFixture(){
+ const f=fixture({orderStatus:'MANUAL_REVIEW'});
+ f.tx.systemSetting={findUnique:async()=>({updatedAt:new Date()})};
+ const original={id:'old',categoryId:'fb',providerType:'Custom Comments',providerServiceId:'29020',refill:true};
+ const updatedAt=new Date('2026-12-20T08:00:00Z');
+ const replacement={...original,id:'new',providerServiceId:'456',providerRate:new Prisma.Decimal('1234.56'),updatedAt};
+ const dto={action:'CHANGE_SERVICE_RETRY',reason:'Admin changed service',replacementServiceId:'new',
+  replacementUpdatedAt:updatedAt.toISOString(),rejectedAttemptId:'last'};
+ Object.assign(f.order,{service:original,serviceId:'old',quantity:2,comments:'first\nsecond',costAmount:new Prisma.Decimal(3),
+  sellingRateSnapshot:new Prisma.Decimal(10000),submissionToken:'previous',attempts:[{id:'last',outcome:'REJECTED'}]});
+ f.tx.orderSubmissionAttempt.findFirst=async()=>f.order.attempts.at(-1);
+ f.tx.service={findUniqueOrThrow:async()=>original,findFirst:async({where})=>{
+  const [filter,selected]=where.AND;
+  assert.deepEqual(filter,f.service.replacementFilter(f.order,original));
+  assert.equal(selected.id,'new');
+  return +selected.updatedAt===+updatedAt?replacement:null;
+ }};
+ return {...f,dto,original,replacement};
+}
+test('admin sees compatible alternatives and switches source once, preserving the customer reservation',async()=>{
+ const f=sourceFixture();
+ f.service.db.order=f.tx.order;
+ f.service.db.service={findMany:async({where})=>{
+  assert.deepEqual(where,{id:{not:'old'},categoryId:'fb',category:{enabled:true},providerType:'Custom Comments',
+   adminEnabled:true,providerEnabled:true,systemEnabled:true,min:{lte:2},max:{gte:2},
+   providerRate:{gte:0,lte:f.order.sellingRateSnapshot},refill:true});
+  return [f.replacement];
+ }};
+ f.service.db.adminProviderCommand={findMany:async()=>[]};
+ const detail=await f.service.orderDetail('order');
+ assert.equal(detail.replacements[0].cost.toString(),'2.47');
+ const audits=[];
+ f.tx.auditLog.create=async({data})=>audits.push(data);
+ const result=await f.service.orderAction('order',f.dto,superUser);
+ assert.equal(result.status,'QUEUED');
+ assert.equal(result.serviceId,'new');
+ assert.equal(result.chargeAmount.toString(),'20');
+ assert.equal(result.costAmount.toString(),'2.47');
+ assert.equal(result.comments,'first\nsecond');
+ assert.equal(result.submissionToken,null);
+ assert.equal(audits[0].before.source,'29020');
+ assert.equal(audits[0].after.source,'456');
+ await assert.rejects(f.service.orderAction('order',f.dto,superUser));
+ assert.deepEqual(f.events.filter(e=>e!=='lock'),['outbox']);
+});
+test('source switch refuses ambiguous, accepted, stale, incompatible and unprofitable requests',async()=>{
+ for(const mutate of [
+  f=>f.order.status='SUBMISSION_UNKNOWN',f=>f.order.providerOrderId='123',f=>f.order.attempts[0].outcome='UNKNOWN',
+  f=>f.dto.rejectedAttemptId='older',f=>f.dto.replacementUpdatedAt=new Date(0).toISOString(),
+  f=>f.dto.replacementServiceId='old',f=>f.order.comments='one',f=>f.replacement.providerRate=new Prisma.Decimal(20000)
+ ]){
+  const f=sourceFixture();mutate(f);
+  await assert.rejects(f.service.orderAction('order',f.dto,superUser),e=>['ADMIN_ACTION_NOT_ALLOWED','INVALID_COMMENTS','ORDER_SOURCE_CHANGED'].includes(e.code));
+  assert.equal(f.order.serviceId,'old');
+  assert.ok(!f.events.includes('outbox'));
  }
 });

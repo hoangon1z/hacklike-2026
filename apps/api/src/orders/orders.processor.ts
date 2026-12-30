@@ -1,3 +1,6 @@
+import { freshCatalog, safeRate } from "../services/pricing";
+import { Prisma } from "@prisma/client";
+import { safeProviderReason } from "./provider-reason";
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import { Job } from "bullmq";
 import { OnModuleInit } from "@nestjs/common";
@@ -42,7 +45,7 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
     if (job.name !== "submit") return;
     const order = await this.prisma.order.findUnique({
       where: { id: job.data.orderId },
-      include: { service: true },
+      include: { service: {include:{category:true}} },
     });
     if (
       order?.status === "SCHEDULED" &&
@@ -72,9 +75,24 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
       ].includes(order.status)
     )
       return;
+    if (!order.service.providerEnabled || !order.service.systemEnabled || !order.service.adminEnabled ||
+        !order.service.category.enabled || order.quantity<order.service.min || order.quantity>order.service.max ||
+        (order.service.providerType==="Custom Comments")!==!!order.comments ||
+        !safeRate(order.service.providerRate,order.sellingRateSnapshot)) {
+      await this.prisma.order.updateMany({
+        where: { id: order.id, status: order.status, providerOrderId: null },
+        data: {
+          status: "PRICE_CONFLICT",
+          publicMessage: "Đơn đang được kiểm tra. Bạn không cần tạo lại đơn.",
+        },
+      });
+      return;
+    }
+    const currentCost=order.service.providerRate.mul(order.quantity).div(1000).toDecimalPlaces(2,Prisma.Decimal.ROUND_UP);
     let balance: { balance: string; currency: string };
     let availableVnd;
     try {
+      if (!await freshCatalog(this.prisma)) throw new Error("STALE_CATALOG");
       balance = await this.provider.balance();
       const exchangeRate = await this.prisma.systemSetting.findUnique({where:{key:"PROVIDER_RATE_MULTIPLIER"}});
       availableVnd = providerBalanceVnd(balance.balance,balance.currency,Number(exchangeRate?.value??25000));
@@ -101,10 +119,10 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
     await this.notifications.observeProviderBalance(
       balance.balance,
       balance.currency,
-      order.costAmount,
+      currentCost,
       order.publicId,
     );
-    if (availableVnd.lt(order.costAmount)) {
+    if (availableVnd.lt(currentCost)) {
       await this.prisma.order.updateMany({
         where: { id: order.id, status: order.status, providerOrderId: null },
         data: {
@@ -123,26 +141,17 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
       );
       return;
     }
-    if (order.service.providerRate.gt(order.sellingRateSnapshot)) {
-      await this.prisma.order.updateMany({
-        where: { id: order.id, status: order.status, providerOrderId: null },
-        data: {
-          status: "PRICE_CONFLICT",
-          publicMessage: "Đơn đang được kiểm tra. Bạn không cần tạo lại đơn.",
-        },
-      });
-      return;
-    }
     const token = randomUUID();
     // Claim and audit must commit together before any external request.
     const attempt = await this.prisma.$transaction(async tx => {
       const claimed = await tx.order.updateMany({
         where: {
-          id: order.id, providerOrderId: null,
+          id: order.id, providerOrderId: null, serviceId:order.serviceId,
+          service:{updatedAt:order.service.updatedAt,category:{enabled:true}},
           OR: [{ status: { not: "SCHEDULED" } }, { scheduledAt: { lte: new Date() } }],
           status: { in: ["SCHEDULED", "FUNDS_RESERVED", "QUEUED", "WAITING_PROVIDER_BALANCE", "WAITING_PROVIDER_SYNC"] },
         },
-        data: { status: "SUBMITTING", submissionToken: token, nextRetryAt: null },
+        data: { status: "SUBMITTING", costAmount:currentCost, providerRateSnapshot:order.service.providerRate, submissionToken: token, nextRetryAt: null },
       });
       if (claimed.count !== 1) return null;
       return tx.orderSubmissionAttempt.create({
@@ -153,7 +162,11 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
         },
       });
     });
-    if (!attempt) return;
+    if (!attempt) {
+      // A catalog update between quote and claim must not strand a reserved order.
+      await this.queue.add("submit",{orderId:order.id},{jobId:`recheck-${order.id}-${Date.now()}`,delay:5000,removeOnComplete:true});
+      return;
+    }
     let response: { order: string | number };
     try {
       response = await this.provider.addOrder(
@@ -191,7 +204,7 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
       } });
       const attempt = await tx.orderSubmissionAttempt.findFirst({where:{orderId},orderBy:{attempt:"desc"}});
       if (attempt) await tx.orderSubmissionAttempt.update({where:{id:attempt.id},data:{
-        responseReceivedAt: new Date(), outcome: "ACCEPTED", safeErrorCode: null,
+        responseReceivedAt: new Date(), outcome: "ACCEPTED", safeErrorCode: null, safeProviderReason: null,
       }});
       await tx.orderStatusHistory.create({data:{orderId,fromStatus:current.status,toStatus:"SUBMITTED"}});
     });
@@ -210,7 +223,7 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
     const duplicate = rejected && /duplicate|already|trùng|active order with this link/i.test(message);
     const rejectionCode = duplicate ? "PROVIDER_DUPLICATE_REJECTED" : /quantity|minimum|maximum|\bmin\b|\bmax\b|số lượng/i.test(message) ? "PROVIDER_INVALID_QUANTITY"
       : /link|url|đường dẫn/i.test(message) ? "PROVIDER_INVALID_LINK"
-      : /service|dịch vụ/i.test(message) ? "PROVIDER_INVALID_SERVICE"
+      : /(?:invalid|unknown|disabled|missing) service\b|service (?:is )?(?:invalid|disabled|not found)|dịch vụ (?:không hợp lệ|không tồn tại|đã đóng)/i.test(message) ? "PROVIDER_INVALID_SERVICE"
       : /comment|bình luận/i.test(message) ? "PROVIDER_INVALID_COMMENTS"
       : "PROVIDER_REJECTED";
     const unknownCode = ["PROVIDER_INVALID_JSON", "PROVIDER_INVALID_RESPONSE", "PROVIDER_INVALID_ORDER_ID"].includes(message) ? message : "AMBIGUOUS_RESPONSE";
@@ -250,7 +263,9 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
         after: { attemptId: attemptId ?? null, retry: temporaryRetries + 1, nextRetryAt: nextRetryAt!.toISOString() },
       } });
       if (attemptId) await tx.orderSubmissionAttempt.update({where:{id:attemptId},data:{
-        responseReceivedAt: new Date(), outcome: balance ? "INSUFFICIENT_BALANCE" : notSent ? "NOT_SENT" : rejected ? "REJECTED" : "UNKNOWN", safeErrorCode:safeCode, providerHttpStatus: error instanceof ProviderRequestError ? error.httpStatus : null,
+        responseReceivedAt: new Date(), outcome: balance ? "INSUFFICIENT_BALANCE" : notSent ? "NOT_SENT" : rejected ? "REJECTED" : "UNKNOWN", safeErrorCode:safeCode,
+        safeProviderReason: safeProviderReason(message, current),
+        providerHttpStatus: error instanceof ProviderRequestError ? error.httpStatus : null,
       }});
       if (current.status !== status) await tx.orderStatusHistory.create({data:{orderId,fromStatus:current.status,toStatus:status,reasonCode:safeCode}});
     });
@@ -270,7 +285,21 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
     });
     for (const order of orders) {
       // Rotate failed lookups so a permanently unknown receipt cannot starve others.
-      await this.prisma.order.updateMany({where:{id:order.id,status:order.status},data:{nextRetryAt:new Date(Date.now()+300_000)}});
+      const missingToken = !order.providerOrderId && !order.submissionToken;
+      const claim = await this.prisma.order.updateMany({
+        where: { id: order.id, status: order.status, updatedAt: order.updatedAt,
+          submissionToken: order.submissionToken, providerOrderId: order.providerOrderId },
+        data: {
+          nextRetryAt: new Date(Date.now() + 300_000),
+          // Updating nextRetryAt also refreshes updatedAt, hiding stale submissions
+          // from the subsequent timeout sweep.
+          ...(missingToken ? {
+            status: "SUBMISSION_UNKNOWN" as const,
+            publicMessage: "Thiếu mã gửi đơn. Vui lòng liên hệ hỗ trợ kèm mã đơn và không đặt lại.",
+          } : {}),
+        },
+      });
+      if (!claim.count || missingToken) continue;
       try {
         if (order.providerOrderId) { await this.finalizeSubmission(order.id); continue; }
         if (!order.submissionToken) continue;
@@ -408,6 +437,55 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
       return true;
     });
   }
+  private lastReviewId?: string;
+
+  // Allow a manual retry during the grace period. Recheck every condition
+  // under the same order lock used by admin actions before touching the wallet.
+  private async resolveRejectedOrders() {
+    const cutoff = new Date(Date.now() - 15 * 60_000);
+    const candidates = await this.prisma.order.findMany({
+      where: { status: "MANUAL_REVIEW", providerOrderId: null, updatedAt: { lte: cutoff },
+        ...(this.lastReviewId ? { id: { gt: this.lastReviewId } } : {}),
+        attempts: { some: { outcome: "REJECTED" } } },
+      select: { id: true }, orderBy: { id: "asc" }, take: 20,
+    });
+    // Skipped rows with inconsistent ledger data must not block later orders.
+    this.lastReviewId = candidates.length === 20 ? candidates[19].id : undefined;
+    for (const { id } of candidates) {
+      await this.prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${id} FOR UPDATE`;
+        const order = await tx.order.findUniqueOrThrow({ where: { id } });
+        if (order.status !== "MANUAL_REVIEW" || order.providerOrderId || order.updatedAt > cutoff) return;
+        const attempt = await tx.orderSubmissionAttempt.findFirst({
+          where: { orderId: id }, orderBy: { attempt: "desc" },
+        });
+        if (attempt?.outcome !== "REJECTED" || !attempt.responseReceivedAt ||
+          !["PROVIDER_INVALID_SERVICE", "PROVIDER_INVALID_QUANTITY", "PROVIDER_INVALID_LINK",
+            "PROVIDER_INVALID_COMMENTS", "PROVIDER_DUPLICATE_REJECTED", "PROVIDER_REJECTED",
+            "PROVIDER_TEMPORARY_RETRY_LIMIT"].includes(attempt.safeErrorCode ?? "")) return;
+        await tx.$queryRaw`SELECT id FROM "Wallet" WHERE "userId" = ${order.userId} FOR UPDATE`;
+        const wallet = await tx.wallet.findUniqueOrThrow({ where: { userId: order.userId } });
+        const entries = await tx.walletTransaction.findMany({
+          where: { referenceType: "ORDER", referenceId: id },
+        });
+        if (entries.length !== 1 || entries[0].type !== "ORDER_RESERVE" ||
+          entries[0].walletId !== wallet.id || !entries[0].amount.negated().eq(order.chargeAmount) ||
+          wallet.reserved.lt(order.chargeAmount)) return;
+        await this.wallets.release(tx, order.userId, order.chargeAmount, id, "Nguồn từ chối đơn");
+        await tx.order.update({ where: { id }, data: {
+          status: "CANCELED", nextRetryAt: null,
+          publicMessage: "Nguồn từ chối đơn. Tiền giữ đã được trả về số dư khả dụng.",
+        } });
+        await tx.orderStatusHistory.create({ data: {
+          orderId: id, fromStatus: "MANUAL_REVIEW", toStatus: "CANCELED", reasonCode: "AUTO_RELEASE_REJECTED",
+        } });
+        await tx.auditLog.create({ data: {
+          action: "ORDER_AUTO_RELEASE_REJECTED", entityType: "ORDER", entityId: id,
+          after: { attemptId: attempt.id, code: attempt.safeErrorCode, amount: order.chargeAmount.toString() },
+        } });
+      });
+    }
+  }
   private async recoverInterruptedOrders() {
     await this.reconcileSubmissions();
     const now = new Date();
@@ -471,6 +549,7 @@ export class OrderProcessor extends WorkerHost implements OnModuleInit {
         { orderIds: staleStatuses.map(order => order.id) },
         { jobId: `status-batch-${minute}`, removeOnComplete: true },
       );
+    if (process.env.AUTO_RELEASE_REJECTED_ORDERS === "true") await this.resolveRejectedOrders();
     return {
       waiting: waiting.length,
       scheduled: scheduled.length,

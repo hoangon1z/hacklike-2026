@@ -25,3 +25,7 @@ output
 *.dump
 *.sql.gz
 *.tar.gz
+doi-chieu-gia-*.csv
+/*.mp4
+/*.png
+/tailieu.txt

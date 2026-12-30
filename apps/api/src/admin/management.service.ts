@@ -1,7 +1,8 @@
+import { safeRate, freshCatalog } from '../services/pricing';
 import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { Prisma, UserRole, UserStatus, OrderStatus, DepositStatus, DepositMethod } from '@prisma/client';
+import { Order, Service, Prisma, UserRole, UserStatus, OrderStatus, DepositStatus, DepositMethod } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { WalletsService } from '../wallets/wallets.service';
@@ -95,10 +96,35 @@ export class ManagementService {
  async orders(q:PageQuery){
   if(q.status&&!Object.values(OrderStatus).includes(q.status as OrderStatus))fail('INVALID_FILTER',422);
   const where:Prisma.OrderWhereInput={status:q.status as OrderStatus|undefined,createdAt:this.range(q),...(q.search?{OR:[{publicId:{contains:q.search,mode:'insensitive'}},{providerOrderId:{contains:q.search}},{user:{email:{contains:q.search,mode:'insensitive'}}},{link:{contains:q.search}}]}:{})};
-  const [items,total]=await this.db.$transaction([this.db.order.findMany({where,include:{user:{select:{email:true}},service:{select:{displayName:true,refill:true}},attempts:{orderBy:{attempt:'desc'},take:1,select:{outcome:true,safeErrorCode:true,providerHttpStatus:true}}},orderBy:[{createdAt:'desc'},{id:'desc'}],...this.pagination(q)}),this.db.order.count({where})]);
+  const [items,total]=await this.db.$transaction([this.db.order.findMany({where,include:{user:{select:{email:true}},service:{select:{displayName:true,refill:true}},attempts:{orderBy:{attempt:'desc'},take:1,select:{outcome:true,safeErrorCode:true,safeProviderReason:true,providerHttpStatus:true}}},orderBy:[{createdAt:'desc'},{id:'desc'}],...this.pagination(q)}),this.db.order.count({where})]);
   return {items,total,page:q.page,pageSize:q.pageSize};
  }
- async orderDetail(id:string){const order=await this.db.order.findUniqueOrThrow({where:{id},include:{service:{select:{displayName:true,refill:true}},user:{select:{email:true}},statusHistory:{orderBy:{createdAt:'asc'}},attempts:{orderBy:{attempt:'asc'}}}});return {...order,providerCommands:await this.db.adminProviderCommand.findMany({where:{orderId:id},orderBy:{createdAt:'desc'}})};}
+ private replacementFilter(order:Order,service:Service):Prisma.ServiceWhereInput {
+  return {
+   id:{not:service.id},categoryId:service.categoryId,category:{enabled:true},
+   providerType:service.providerType,adminEnabled:true,providerEnabled:true,systemEnabled:true,
+   min:{lte:order.quantity},max:{gte:order.quantity},providerRate:{gte:0,lte:order.sellingRateSnapshot},
+   ...(service.refill?{refill:true}:{}),
+  };
+ }
+ private replacementCost(order:Order,rate:Prisma.Decimal){
+  return rate.mul(order.quantity).div(1000).toDecimalPlaces(2,Prisma.Decimal.ROUND_UP);
+ }
+ async orderDetail(id:string){
+  const order=await this.db.order.findUniqueOrThrow({where:{id},include:{
+   service:true,user:{select:{email:true}},statusHistory:{orderBy:{createdAt:'asc'}},attempts:{orderBy:{attempt:'asc'}}
+  }});
+  const latest=order.attempts.at(-1);
+  const canReplace=order.status==='MANUAL_REVIEW'&&!order.providerOrderId&&latest?.outcome==='REJECTED';
+  const replacements=canReplace?await this.db.service.findMany({
+   where:this.replacementFilter(order,order.service),
+   select:{id:true,displayName:true,providerServiceId:true,providerRate:true,minimumSafeMargin:true,min:true,max:true,refill:true,updatedAt:true},
+   orderBy:[{sortOrder:'asc'},{displayName:'asc'}]
+  }):null;
+  return {...order,service:{displayName:order.service.displayName,providerServiceId:order.service.providerServiceId,refill:order.service.refill},
+   replacements:replacements?.filter(s=>safeRate(s.providerRate,order.sellingRateSnapshot,s.minimumSafeMargin)).map(({providerRate,...item})=>({...item,cost:this.replacementCost(order,providerRate)})),
+   providerCommands:await this.db.adminProviderCommand.findMany({where:{orderId:id},orderBy:{createdAt:'desc'}})};
+ }
  async orderAction(id:string,dto:ManagedOrderActionDto,actor:AuthUser){
   if(dto.action==='REFILL')return this.refill(id,dto,actor);
   // Check the source ID exists before committing reconciliation. Ownership must be independently verified by the operator.
@@ -111,7 +137,29 @@ export class ManagementService {
    await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${id} FOR UPDATE`;
    const order=await tx.order.findUniqueOrThrow({where:{id}});
    let next=order.status;
-   if(dto.action==='RETRY'){
+   if(dto.action==='CHANGE_SERVICE_RETRY'){
+    if(order.status!=='MANUAL_REVIEW'||order.providerOrderId||!dto.replacementServiceId||
+      !dto.rejectedAttemptId||!dto.replacementUpdatedAt||dto.replacementServiceId===order.serviceId)fail();
+    const latest=await tx.orderSubmissionAttempt.findFirst({where:{orderId:id},orderBy:{attempt:'desc'}});
+    if(latest?.outcome!=='REJECTED'||latest.id!==dto.rejectedAttemptId)fail('ORDER_SOURCE_CHANGED');
+    await tx.$queryRaw`SELECT id FROM "Service" WHERE id IN (${order.serviceId}, ${dto.replacementServiceId}) ORDER BY id FOR SHARE`;
+    const original=await tx.service.findUniqueOrThrow({where:{id:order.serviceId}});
+    const replacement=await tx.service.findFirst({where:{
+     AND:[this.replacementFilter(order,original),{id:dto.replacementServiceId,updatedAt:new Date(dto.replacementUpdatedAt)}]
+    }});
+    if(!replacement || !safeRate(replacement.providerRate,order.sellingRateSnapshot,replacement.minimumSafeMargin) || !await freshCatalog(tx))fail('ORDER_SOURCE_CHANGED');
+    const lines=(order.comments??'').split(/\r?\n/).filter(line=>line.trim()).length;
+    if(replacement.providerType==='Custom Comments'?lines!==order.quantity:lines!==0)fail('INVALID_COMMENTS');
+    const costAmount=this.replacementCost(order,replacement.providerRate);
+    if(costAmount.gt(order.chargeAmount))fail('ORDER_SOURCE_CHANGED');
+    next='QUEUED';
+    await tx.order.update({where:{id},data:{serviceId:replacement.id,providerRateSnapshot:replacement.providerRate,
+     costAmount,status:next,nextRetryAt:null,submissionToken:null,publicMessage:'Đơn đang chờ gửi lại qua dịch vụ mới.'}});
+    await tx.outboxEvent.create({data:{aggregateType:'ORDER',aggregateId:id,eventType:'ORDER_CREATED',payload:{orderId:id}}});
+    await this.audit(tx,actor,'ORDER_SERVICE_REPLACED','ORDER',id,dto.reason,
+     {serviceId:replacement.id,source:replacement.providerServiceId,cost:costAmount.toString(),attemptId:latest.id},
+     {serviceId:original.id,source:original.providerServiceId,cost:order.costAmount.toString()});
+   }else if(dto.action==='RETRY'){
     const lastAttempt=order.status==='MANUAL_REVIEW'?await tx.orderSubmissionAttempt.findFirst({where:{orderId:id},orderBy:{attempt:'desc'}}):null;
     const confirmedRejected=order.status==='MANUAL_REVIEW'&&lastAttempt?.outcome==='REJECTED';
     if((!['WAITING_PROVIDER_BALANCE','WAITING_PROVIDER_SYNC','PRICE_CONFLICT'].includes(order.status)&&!confirmedRejected)||order.providerOrderId)fail();

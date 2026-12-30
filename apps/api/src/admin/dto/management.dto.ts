@@ -35,7 +35,10 @@ export class WalletAdjustmentDto extends ReasonDto {
  @IsUUID() requestId!:string;
 }
 export class ManagedOrderActionDto extends ReasonDto {
- @IsIn(['RETRY','CANCEL_RELEASE','CONFIRM_SUBMITTED','SYNC_STATUS','RESCHEDULE','REFILL']) action!:string;
+ @IsOptional() @IsString() @MinLength(1) @MaxLength(100) replacementServiceId?:string;
+ @IsOptional() @IsString() @MinLength(1) @MaxLength(100) rejectedAttemptId?:string;
+ @IsOptional() @IsISO8601() replacementUpdatedAt?:string;
+ @IsIn(['CHANGE_SERVICE_RETRY','RETRY','CANCEL_RELEASE','CONFIRM_SUBMITTED','SYNC_STATUS','RESCHEDULE','REFILL']) action!:string;
  @IsOptional() @IsString() @MaxLength(100) providerOrderId?:string;
  @IsOptional() @IsISO8601() scheduledAt?:string;
 }

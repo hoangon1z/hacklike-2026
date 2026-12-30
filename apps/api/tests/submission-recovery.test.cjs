@@ -218,3 +218,82 @@ test('legacy manual review can retry only its latest explicitly rejected tempora
   assert.match(f.order.publicMessage,/đang có đơn chưa hoàn thành/);
   assert.equal(f.captures,0);
 });
+
+test('stale submission without a token asks for support without sending or charging', async () => {
+  const f = fixture();
+  f.order.submissionToken = null;
+  f.processor.prisma.order.findMany = async () => [{ ...f.order }];
+  let calls = 0;
+  f.processor.provider = { submissionReceipt: async () => calls++, addOrder: async () => calls++ };
+  await f.processor.reconcileSubmissions();
+  assert.equal(f.order.status, 'SUBMISSION_UNKNOWN');
+  assert.match(f.order.publicMessage, /liên hệ hỗ trợ/);
+  assert.equal(calls, 0);
+  assert.equal(f.captures, 0);
+});
+
+test('auto-release only settles a confirmed rejection with an intact reservation once', async () => {
+  for (const scenario of ['confirmed','unknown','accepted','retry','captured','short','wrong-wallet','recent']) {
+    const f=fixture();
+    Object.assign(f.order,{status:scenario==='retry'?'QUEUED':'MANUAL_REVIEW',
+      providerOrderId:scenario==='accepted'?'123':null,updatedAt:scenario==='recent'?new Date():new Date(0)});
+    f.processor.prisma.order.findMany=async()=>[{id:'o'}];
+    f.tx.orderSubmissionAttempt.findFirst=async()=>({id:'a',outcome:scenario==='unknown'?'UNKNOWN':'REJECTED',
+      responseReceivedAt:new Date(0),safeErrorCode:'PROVIDER_INVALID_SERVICE'});
+    f.tx.wallet={findUniqueOrThrow:async()=>({id:'w',reserved:{lt:()=>scenario==='short'}})};
+    const hold={type:'ORDER_RESERVE',walletId:scenario==='wrong-wallet'?'other':'w',amount:{negated:()=>({eq:v=>v===100})}};
+    f.tx.walletTransaction={findMany:async()=>scenario==='captured'?[hold,{type:'ORDER_CAPTURE'}]:[hold]};
+    let releases=0,audits=0;
+    f.processor.wallets.release=async()=>{releases++};
+    f.tx.auditLog={create:async()=>{audits++}};
+    await f.processor.resolveRejectedOrders();
+    await f.processor.resolveRejectedOrders();
+    assert.equal(releases,scenario==='confirmed'?1:0,scenario);
+    assert.equal(audits,releases);
+    assert.equal(f.order.status==='CANCELED',scenario==='confirmed');
+  }
+});
+
+test('provider reason retains diagnostic text only and stays out of the public message',async()=>{
+  const f=fixture();
+  Object.assign(f.order,{link:'https://example.test/private',comments:'active order\nvalid post'});
+  await f.processor.recordSubmissionFailure('o','token','a',new ProviderRequestError(
+    'PROVIDER_REJECTED:This service does not support groups https://example.test/private active order valid post test@example.org 123456 API key=private-secret',400));
+  assert.equal(f.attempts[0].safeProviderReason,'This service does not support groups …');
+  assert.equal(f.attempts[0].safeErrorCode,'PROVIDER_REJECTED');
+  assert.doesNotMatch(f.order.publicMessage,/groups|secret|example/);
+});
+test('provider details are bounded and exclude transport errors, credentials and unrecognized data',()=>{
+  const {safeProviderReason}=require('../dist/orders/provider-reason');
+  const order={link:'link',comments:null};
+  assert.equal(safeProviderReason('PROVIDER_REJECTED:Máy chủ quá tải, thử lại sau',order),'Máy chủ quá tải thử lại sau');
+  assert.equal(safeProviderReason('PROVIDER_REJECTED:Bearer secret-value',order),null);
+  assert.equal(safeProviderReason('PROVIDER_REJECTED:1234 <script> xyz',order),null);
+  assert.equal(safeProviderReason('PROVIDER_HTTP_500:service error',order),null);
+  assert.ok(safeProviderReason('PROVIDER_REJECTED:'+'error '.repeat(200),order).length<=300);
+});
+
+test('queued orders recheck availability, age and current cost before submission',async()=>{
+  const {Decimal}=require('@prisma/client').Prisma;
+  for(const [overrides,stale,expected] of [
+    [{providerEnabled:false},false,'PRICE_CONFLICT'],
+    [{systemEnabled:false},false,'PRICE_CONFLICT'],
+    [{adminEnabled:false},false,'PRICE_CONFLICT'],
+    [{category:{enabled:false}},false,'PRICE_CONFLICT'],
+    [{min:1001},false,'PRICE_CONFLICT'],
+    [{providerRate:new Decimal(301)},false,'PRICE_CONFLICT'],
+    [{},true,'WAITING_PROVIDER_SYNC'],
+    [{},false,'WAITING_PROVIDER_BALANCE'],
+  ]) {
+    const service={providerEnabled:true,systemEnabled:true,adminEnabled:true,category:{enabled:true},min:1,max:1000,
+      providerRate:new Decimal(200),...overrides};
+    const order={id:'o',service,status:'QUEUED',quantity:1000,costAmount:new Decimal(100),sellingRateSnapshot:new Decimal(300)};
+    let state;
+    const db={order:{findUnique:async()=>order,updateMany:async({data})=>{state=data.status}},
+      systemSetting:{findUnique:async()=>stale?null:{updatedAt:new Date()}}};
+    const processor=new OrderProcessor(db,{balance:async()=>({balance:'150',currency:'VND'})},null,
+      {observeProviderBalance:async(_b,_c,cost)=>assert.equal(cost.toString(),'200')},{add:async()=>{}});
+    await processor.process({name:'submit',data:{orderId:'o'}});
+    assert.equal(state,expected);
+  }
+});

@@ -247,6 +247,7 @@ model Service {
 }
 
 model ServicePriceHistory {
+  previousConfig Json?
   id String @id @default(cuid())
   serviceId String
   oldProviderRate Decimal @db.Decimal(20, 6)
@@ -324,6 +325,7 @@ model OrderSubmissionAttempt {
   outcome String?
   providerHttpStatus Int?
   safeErrorCode String?
+  safeProviderReason String? @db.VarChar(300)
   order Order @relation(fields: [orderId], references: [id])
   @@unique([orderId, attempt])
 }

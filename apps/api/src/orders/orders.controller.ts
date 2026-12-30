@@ -12,6 +12,10 @@ import { CreateOrderDto, CreateOrderBatchDto } from "./dto/create-order.dto";
 import { OrdersService } from "./orders.service";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { AuthUser } from "../auth/auth.types";
+function customerOrder<T>(result:T) {
+  return JSON.parse(JSON.stringify(result,(key,value)=>
+    ['providerRateSnapshot','costAmount','submissionToken','providerOrderId','idempotencyKey'].includes(key)?undefined:value));
+}
 @Controller("orders")
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
@@ -22,7 +26,7 @@ export class OrdersController {
   ) {
     return {
       success: true,
-      data: await this.orders.create(user.sub, key ?? "", dto),
+      data: customerOrder(await this.orders.create(user.sub, key ?? "", dto)),
     };
   }
   @Post('batch') async createBatch(
@@ -30,7 +34,7 @@ export class OrdersController {
     @Headers('idempotency-key') key: string | undefined,
     @CurrentUser() user: AuthUser,
   ) {
-    return { success: true, data: await this.orders.createBatch(user.sub, key ?? '', dto) };
+    return { success: true, data: customerOrder(await this.orders.createBatch(user.sub, key ?? '', dto)) };
   }
   @Get() async list(
     @CurrentUser() user: AuthUser,
@@ -42,19 +46,19 @@ export class OrdersController {
   ) {
     return {
       success: true,
-      data: await this.orders.list(user.sub, group, {
+      data: customerOrder(await this.orders.list(user.sub, group, {
         search,
         status,
         page: page ? Number(page) : undefined,
         limit: limit ? Number(limit) : undefined,
-      }),
+      })),
     };
   }
   @Get(":id") async get(
     @Param("id") id: string,
     @CurrentUser() user: AuthUser,
   ) {
-    return { success: true, data: await this.orders.get(user.sub, id) };
+    return { success: true, data: customerOrder(await this.orders.get(user.sub, id)) };
   }
   @Patch(":id/cancel-schedule") async cancelSchedule(
     @Param("id") id: string,
@@ -62,7 +66,7 @@ export class OrdersController {
   ) {
     return {
       success: true,
-      data: await this.orders.cancelScheduled(user.sub, id),
+      data: customerOrder(await this.orders.cancelScheduled(user.sub, id)),
     };
   }
 }

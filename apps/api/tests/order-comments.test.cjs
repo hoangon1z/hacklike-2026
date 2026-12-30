@@ -8,7 +8,7 @@ function fixture(type = 'Custom Comments') {
   let reserved = false;
   const tx = {
     service: { findFirst: async () => ({ id: 'service', providerType: type, min: 2, max: 10, sellingRate: new Prisma.Decimal(100000), providerRate: new Prisma.Decimal(80000) }) },
-    systemSetting: { findUnique: async () => null },
+    systemSetting: { findUnique: async () => ({updatedAt:new Date()}) },
     order: { create: async ({ data }) => ({ id: 'order', ...data }) },
     orderStatusHistory: { create: async () => {} },
     outboxEvent: { create: async () => {} },
@@ -37,4 +37,10 @@ test('scheduled order retains normalized comments and correct charge', async () 
 test('default service does not require comment content', async () => {
   const result = await fixture('Default').service.create('user', 'test-key-123456', base);
   assert.equal(result.comments, null);
+});
+
+test('a changed single order price never reserves funds',async()=>{
+  const f=fixture('Default');
+  await assert.rejects(f.service.create('user','test-key-123456',{...base,expectedRate:99999}),e=>e.code==='SERVICE_PRICE_UPDATED');
+  assert.equal(f.reserved(),false);
 });

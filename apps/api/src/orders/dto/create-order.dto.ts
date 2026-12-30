@@ -16,6 +16,7 @@ export class OrderSettingsDto {
 }
 
 export class CreateOrderDto extends OrderSettingsDto {
+  @IsOptional() @IsNumber() @Min(0) expectedRate?: number;
   @IsUrl({ require_protocol: true }) link!: string;
 }
 

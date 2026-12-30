@@ -85,6 +85,10 @@ type Service = {
   platform: string;
   price: number;
   providerRate?: number;
+  providerServiceId?: string;
+  previousProviderRate?: number;
+  categoryEnabled?: boolean;
+  updatedAt?: string;
   min: number;
   max: number;
   enabled: boolean;
@@ -633,7 +637,8 @@ function OrderPage({ user }: { user?: SessionUser }) {
         id: string;
         displayName: string;
         providerServiceId?: string;
-        providerName: string;
+        reactionGroup?: string;
+        reactionCode?: ReactionCode;
         sellingRate: string;
         providerType: string;
         providerDescription: string | null;
@@ -647,7 +652,8 @@ function OrderPage({ user }: { user?: SessionUser }) {
         id: x.id,
         name: x.displayName,
         providerServiceId: x.providerServiceId || x.id,
-        providerName: x.providerName,
+        reactionGroup: x.reactionGroup,
+        reactionCode: x.reactionCode,
         platform: x.category.name,
         price: Number(x.sellingRate),
         providerType: x.providerType,
@@ -846,6 +852,7 @@ function OrderPage({ user }: { user?: SessionUser }) {
         headers: { "idempotency-key": crypto.randomUUID() },
         body: JSON.stringify({
           serviceId: String(selected.id),
+          expectedRate: selected.price,
           link,
           quantity: orderQuantity,
           comments: customComments ? commentLines.join("\n") : undefined,
@@ -2640,6 +2647,13 @@ function AdminServicesEditor() {
   );
 }
 function AdminServicesAdvanced() {
+  type SyncStatus = {CATALOG_SUCCESS?:{time:string,result:{increased:number,decreased:number,paused:number,missing:number}},CATALOG_FAILURE?:{time:string,result:string}};
+  type Entry = {id:string,createdAt:string,source:string,oldProviderRate:string,newProviderRate:string,oldSellingRate:string,newSellingRate:string,previousConfig?:{pricingMode:Service["pricingMode"],markupValue:string,minimumSafeMargin:string}};
+  const [status,setStatus]=useState<SyncStatus>({});
+  const [risk,setRisk]=useState("");
+  const [history,setHistory]=useState<{service:Service,rows:Entry[]} | null>(null);
+  const last=status.CATALOG_SUCCESS;
+  const failure=status.CATALOG_FAILURE;
   const [items, setItems] = useState<Service[]>([]);
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState("");
@@ -2684,12 +2698,17 @@ function AdminServicesAdvanced() {
         pricingMode: Service["pricingMode"];
         markupValue: string;
         minimumSafeMargin: string;
-        category: { name: string };
+        category: { name: string; enabled:boolean };
+        providerServiceId:string;
+        previousProviderRate:string|null;
+        updatedAt:string;
       }>
     >("/admin/services").then((rows) =>
       setItems(
         rows.map((x) => ({
-          id: x.id,
+          id: x.id, providerServiceId:x.providerServiceId, updatedAt:x.updatedAt,
+          previousProviderRate:x.previousProviderRate===null?undefined:Number(x.previousProviderRate),
+          categoryEnabled:x.category.enabled,
           name: x.displayName,
           description: x.description,
           providerDescription: x.providerDescription,
@@ -2708,12 +2727,16 @@ function AdminServicesAdvanced() {
       ),
     );
   useEffect(() => {
-    load().catch(() => null);
+    load().catch(() => setMessage("Không tải được danh sách dịch vụ."));
+    const refresh=()=>api<SyncStatus>("/admin/services-sync/status").then(setStatus).catch(()=>setStatus({}));
+    refresh();
+    const timer=window.setInterval(()=>{refresh();load().catch(()=>setMessage("Chưa tải được giá mới. Hãy tải lại trước khi chỉnh sửa."));},60000);
     api<{ preventLossSales: boolean }>("/admin/settings")
       .then((settings) =>
         setPreventLossSales(settings.preventLossSales !== false),
       )
       .catch(() => null);
+    return ()=>window.clearInterval(timer);
   }, []);
   useEffect(() => {
     localStorage.setItem("admin.services.bulkMode", bulkMode ?? "PERCENTAGE");
@@ -2725,14 +2748,16 @@ function AdminServicesAdvanced() {
   const kinds = [...new Set(items.map(serviceType))].sort();
   const visible = items.filter(
     (x) =>
-      (x.name + " " + x.platform).toLowerCase().includes(query.toLowerCase()) &&
+      (x.name + " " + x.platform + " " + x.providerServiceId + " " + x.id).toLowerCase().includes(query.toLowerCase()) &&
       (!platform || servicePlatform(x) === platform) &&
       (!group || x.platform === group) &&
-      (!kind || serviceType(x) === kind),
+      (!kind || serviceType(x) === kind) &&
+      (!risk || (risk==="missing" ? !x.providerEnabled : risk==="loss" ? x.price<(x.providerRate??0) : risk==="up" ? (x.providerRate??0)>(x.previousProviderRate??Infinity)*1.2 : !x.systemEnabled)) ,
   );
   const active = items.filter(
-    (x) => x.enabled && x.systemEnabled && x.providerEnabled,
+    (x) => x.enabled && x.systemEnabled && x.providerEnabled && x.categoryEnabled,
   ).length;
+  useEffect(()=>setSelected(new Set()),[query,platform,group,kind,risk]);
   const allVisible =
     visible.length > 0 && visible.every((x) => selected.has(String(x.id)));
   const toggleOne = (id: string) =>
@@ -2749,13 +2774,26 @@ function AdminServicesAdvanced() {
       );
       return next;
     });
-  async function save(service: Service) {
+  async function syncPrices() {
+    setBusy(true);
+    setMessage("Đang tải giá nguồn…");
+    try {
+      const result=await api<{changed:number,added:number,paused:number,missing:number}>("/services/sync",{method:"POST"});
+      setMessage(`Đã cập nhật ${result.changed} giá, thêm ${result.added} dịch vụ, tạm dừng ${result.paused}, mất nguồn ${result.missing}.`);
+    } catch(e) {
+      setMessage(e instanceof ApiError && e.code==="CATALOG_BUSY"?"Đang có thao tác cập nhật khác.":"Chưa xác nhận được đồng bộ. Kiểm tra thời gian thành công trước khi thử lại.");
+    } finally {
+      await Promise.allSettled([load(),api<SyncStatus>("/admin/services-sync/status").then(setStatus)]);
+      setBusy(false);
+    }
+  }
+  async function save(service: Service,approve=false) {
     setMessage("");
     try {
       await api(`/admin/services/${service.id}`, {
         method: "PATCH",
         body: JSON.stringify({
-          displayName: service.name.trim(),
+          displayName: service.name.trim(), version:service.updatedAt, approve,
           description: service.description ?? null,
           adminEnabled: service.enabled,
           pricingMode: service.pricingMode,
@@ -2767,6 +2805,9 @@ function AdminServicesAdvanced() {
       setEditing(null);
       setMessage(`Đã lưu ${service.name}.`);
     } catch (e) {
+      if(e instanceof ApiError && e.code==="CATALOG_CHANGED"){
+        setEditing(null); await load(); setMessage("Dữ liệu đã thay đổi. Vui lòng kiểm tra giá mới trước khi lưu.");return;
+      }
       setMessage(
         e instanceof ApiError && e.code === "UNSAFE_SELLING_PRICE"
           ? "Giá bán chưa đạt biên an toàn nên không thể bật dịch vụ."
@@ -2779,7 +2820,7 @@ function AdminServicesAdvanced() {
   }
   async function setBulkVisibility(enabled: boolean) {
     const targets = selected.size
-      ? items.filter((x) => selected.has(String(x.id)))
+      ? visible.filter((x) => selected.has(String(x.id)))
       : visible;
     if (!targets.length) return;
     setBusy(true);
@@ -2821,8 +2862,8 @@ function AdminServicesAdvanced() {
       setPreventLossSales(next);
       setMessage(
         next
-          ? "Đã bật Không bán lỗ. Hệ thống sẽ chặn đơn có giá bán thấp hơn giá vốn."
-          : "Đã tắt Không bán lỗ.",
+          ? "Đã bật kiểm tra mức cộng tối thiểu."
+          : "Đã tắt kiểm tra bổ sung khi đặt đơn. Giá dưới vốn vẫn bị chặn.",
       );
     } catch (e) {
       setMessage(errorText(e instanceof ApiError ? e.code : "INTERNAL_ERROR"));
@@ -2832,9 +2873,18 @@ function AdminServicesAdvanced() {
   }
   async function applyBulk() {
     const targets = selected.size
-      ? items.filter((x) => selected.has(String(x.id)))
-      : items;
+      ? visible.filter((x) => selected.has(String(x.id)))
+      : visible;
     if (!targets.length) return;
+    let up=0,down=0,paused=0;
+    for(const row of targets){
+      const cost=row.providerRate??0;
+      const price=bulkMode==="PERCENTAGE"?cost*(1+bulkValue/100):bulkMode==="FIXED_MARKUP"?cost+bulkValue:bulkValue;
+      if(price>row.price) up++;
+      if(price<row.price) down++;
+      if(!row.systemEnabled || price<cost*(1+bulkMargin/100)) paused++;
+    }
+    if(!window.confirm(`Áp dụng cho ${targets.length} dịch vụ đang lọc? Dự kiến tăng ${up}, giảm ${down}, tạm dừng ${paused}. Các cấu hình riêng sẽ bị thay thế.`)) return;
     setBusy(true);
     setMessage("");
     try {
@@ -2844,7 +2894,7 @@ function AdminServicesAdvanced() {
           method: "PATCH",
           body: JSON.stringify({
             ids: targets.map((x) => String(x.id)),
-            pricingMode: bulkMode,
+            versions:targets.map(x=>x.updatedAt), pricingMode: bulkMode,
             markupValue: bulkValue,
             minimumSafeMargin: bulkMargin,
           }),
@@ -2855,7 +2905,10 @@ function AdminServicesAdvanced() {
         `Đã cập nhật ${result.updated} dịch vụ.${result.suspended ? ` ${result.suspended} dịch vụ được tạm dừng để tránh lỗ.` : ""}`,
       );
     } catch (e) {
-      setMessage(errorText(e instanceof ApiError ? e.code : "INTERNAL_ERROR"));
+      if(e instanceof ApiError && e.code==="CATALOG_CHANGED"){
+        setMessage("Giá hoặc cấu hình đã thay đổi. Hãy kiểm tra lại danh sách trước khi áp dụng.");
+        await load();
+      } else setMessage(errorText(e instanceof ApiError ? e.code : "INTERNAL_ERROR"));
     } finally {
       setBusy(false);
     }
@@ -2877,7 +2930,7 @@ function AdminServicesAdvanced() {
           </button>
           <button
             className="primary"
-            onClick={() => api("/services/sync", { method: "POST" }).then(load)}
+            disabled={busy} onClick={syncPrices}
           >
             <RefreshCw />
             Đồng bộ giá
@@ -2888,12 +2941,11 @@ function AdminServicesAdvanced() {
       <section className="auto-price-note">
         <RefreshCw />
         <div>
-          <b>Tự động cập nhật giá</b>
-          <p>
-            Giá tiền sẽ tự động đồng bộ từ site chính, lặp lại sau 10 phút theo
-            tỷ lệ bạn thiết lập bên dưới. Tức web Mẹ tăng/giảm giá, web con sẽ
-            áp dụng theo. Các thay đổi giá thủ công sẽ bị ghi đè.
-          </p>
+          <b>Đồng bộ mỗi 10 phút · Thành công gần nhất {last?new Date(last.time).toLocaleString("vi-VN"):"chưa xác nhận"}</b>
+          {last && <p>Tăng {last.result.increased} · Giảm {last.result.decreased} · Mới tạm dừng {last.result.paused} · Mới mất nguồn {last.result.missing}</p>}
+          {failure && (!last || failure.time>last.time) && <p className="danger">Lần gần nhất thất bại lúc {new Date(failure.time).toLocaleString("vi-VN")} ({failure.result}).</p>}
+          {(!last || Date.now()-Date.parse(last.time)>=1800000) && <p className="danger">Đơn mới cần bảng giá đồng bộ thành công trong 30 phút gần nhất.</p>}
+          <p>Giá vốn tăng trên 20% hoặc dịch vụ vừa trở lại nguồn cần được duyệt thủ công. Dịch vụ mới mặc định tắt.</p>
         </div>
       </section>
       <section className="card bulk-pricing">
@@ -2944,27 +2996,25 @@ function AdminServicesAdvanced() {
         </label>
         <button
           className="primary"
-          disabled={busy || !items.length}
+          disabled={busy || !visible.length}
           onClick={applyBulk}
         >
           {busy
             ? "Đang áp dụng…"
             : selected.size
               ? `Áp dụng ${selected.size} mục`
-              : "Áp dụng toàn bộ"}
+              : `Áp dụng ${visible.length} mục đang lọc`}
         </button>
       </section>
       <section className="card no-loss-setting">
         <div>
-          <b>Không bán lỗ</b>
+          <b>Kiểm tra mức cộng tối thiểu khi đặt đơn</b>
           <p>
-            Khi bật, nếu giá bán thấp hơn giá gốc thì khách không thể mua và
-            được yêu cầu tải lại giá mới. Cài đặt có hiệu lực ngay sau khi lưu,
-            tối đa 30 giây.
+            Giá bán dưới vốn luôn bị chặn. Khi bật, đơn mới phải đạt mức cộng tối thiểu đã cấu hình.
           </p>
         </div>
         <button
-          aria-label="Bật tắt không bán lỗ"
+          aria-label="Kiểm tra mức cộng tối thiểu"
           className={preventLossSales ? "toggle on" : "toggle"}
           disabled={busy}
           onClick={toggleLossProtection}
@@ -2973,6 +3023,9 @@ function AdminServicesAdvanced() {
         </button>
       </section>
       <section className="card">
+        <select aria-label="Cảnh báo giá" className="compact-input" value={risk} onChange={e=>setRisk(e.target.value)}>
+          <option value="">Tất cả trạng thái giá</option><option value="missing">Mất nguồn</option><option value="paused">Chờ duyệt</option><option value="loss">Bán dưới vốn</option><option value="up">Vốn tăng trên 20%</option>
+        </select>
         <div className="service-filters">
           <div className="search field">
             <Search />
@@ -3072,10 +3125,11 @@ function AdminServicesAdvanced() {
                 <div className="service-name">
                   <b>{service.name}</b>
                   <small>
-                    #{service.id} · {servicePlatform(service)} ·{" "}
+                    Nguồn #{service.providerServiceId} · {servicePlatform(service)} ·{" "}
                     {service.platform}
                   </small>
                   <small>{serviceType(service)}</small>
+                  {!service.categoryEnabled && <small className="danger">Danh mục đã tắt</small>}
                   {(!service.providerEnabled || !service.systemEnabled) && (
                     <small className="danger">
                       {!service.providerEnabled
@@ -3087,6 +3141,7 @@ function AdminServicesAdvanced() {
               </div>
               <div className="price-stack">
                 <small>Giá vốn mỗi lượt</small>
+                {!!service.previousProviderRate && <small>Trước {formatVND(service.previousProviderRate)} / 1.000 ({(((service.providerRate??0)/service.previousProviderRate-1)*100).toFixed(1)}%)</small>}
                 <b>{unitMoney(service.providerRate ?? 0)}</b>
                 <small>{formatVND(service.providerRate ?? 0)} / 1.000 lượt</small>
               </div>
@@ -3094,7 +3149,7 @@ function AdminServicesAdvanced() {
                 <b>{unitMoney(service.price)}</b>
                 <small>{formatVND(service.price)} / 1.000 lượt</small>
                 <small className="profit">
-                  Lãi {unitMoney(service.price - (service.providerRate ?? 0))}
+                  Lãi gộp {unitMoney(service.price - (service.providerRate ?? 0))} · Biên {service.price>0?((1-(service.providerRate??0)/service.price)*100).toFixed(1):"—"}%
                 </small>
                 <small>
                   {service.pricingMode === "PERCENTAGE"
@@ -3102,7 +3157,7 @@ function AdminServicesAdvanced() {
                     : service.pricingMode === "FIXED_MARKUP"
                       ? `Cộng ${formatVND(service.markupValue ?? 0)}`
                       : "Giá cố định"}{" "}
-                  · Biên ≥ {service.minimumSafeMargin}%
+                  · Cộng tối thiểu {service.minimumSafeMargin}%
                 </small>
               </div>
               <div className="visibility-cell">
@@ -3114,7 +3169,9 @@ function AdminServicesAdvanced() {
                   <i />
                 </button>
               </div>
-              <div className="service-actions">
+              <div className="service-actions" style={{flexDirection:"column"}}>
+                <button className="secondary compact" onClick={()=>api<Entry[]>(`/admin/services/${service.id}/history`).then(rows=>setHistory({service,rows})).catch(()=>setMessage("Không tải được lịch sử giá."))}>Lịch sử</button>
+                {!service.systemEnabled && service.providerEnabled && <button disabled={busy} className="primary compact" onClick={()=>{if(window.confirm(`Duyệt #${service.providerServiceId} với giá bán ${formatVND(service.price)} / 1.000?`)) void save(service,true)}}>Duyệt giá</button>}
                 <button
                   className="secondary compact"
                   onClick={() => setEditing({ ...service })}
@@ -3129,6 +3186,19 @@ function AdminServicesAdvanced() {
           )}
         </div>
       </section>
+      {history && <div className="modal-backdrop" onClick={()=>setHistory(null)}>
+        <section role="dialog" aria-label="Lịch sử giá" className="card edit-service-modal" style={{maxHeight:"85vh",overflowY:"auto"}} onClick={e=>e.stopPropagation()}>
+          <button className="modal-close" onClick={()=>setHistory(null)}><X/></button>
+          <h2>Lịch sử giá #{history.service.providerServiceId}</h2>
+          <p>Giá trên 1.000 lượt · 30 lần gần nhất</p>
+          {!history.rows.length && <p>Chưa ghi nhận thay đổi.</p>}
+          {history.rows.map(row=><div className="guide-item" key={row.id}>
+            <b>{new Date(row.createdAt).toLocaleString("vi-VN")} · {row.source}</b>
+            <p>Vốn {formatVND(+row.oldProviderRate)} → {formatVND(+row.newProviderRate)} · Bán {formatVND(+row.oldSellingRate)} → {formatVND(+row.newSellingRate)}</p>
+            {row.previousConfig && <button className="secondary compact" onClick={()=>{const c=row.previousConfig!;setEditing({...history.service,pricingMode:c.pricingMode,markupValue:+c.markupValue,minimumSafeMargin:+c.minimumSafeMargin});setHistory(null)}}>Xem lại cấu hình cũ</button>}
+          </div>)}
+        </section>
+      </div>}
       {guide && (
         <div className="modal-backdrop" onClick={() => setGuide(false)}>
           <section
@@ -3158,7 +3228,7 @@ function AdminServicesAdvanced() {
               <b>Cấu hình nhanh</b>
               <p>
                 Tích chọn các dịch vụ cần thay đổi rồi áp dụng. Nếu không tích
-                chọn mục nào, cấu hình sẽ áp dụng cho toàn bộ.
+                chọn mục nào, cấu hình chỉ áp dụng cho danh sách đang lọc.
               </p>
             </div>
             <div className="guide-item">

@@ -233,3 +233,9 @@
 .finance-heading > div:last-child { align-items:flex-end; }
 .finance-heading label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:#64748b; }
 .finance-heading label .input { width:auto; max-width:100%; }
+
+.admin-source-picker,.admin-source-preview{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+.admin-source-picker select.input{min-width:0;width:100%;text-overflow:ellipsis}
+.admin-source-picker small{line-height:1.55}
+.admin-source-preview{padding:12px;border:1px solid #8296b64d;border-radius:10px;background:#7ba4e110;font-size:13px}
+.admin-source-picker button{justify-self:start}

@@ -38,3 +38,10 @@ test('provider name remains authoritative when admin renames display names; gene
   assert.equal(groupReactionServices([normal])[0].name, normal.name);
   assert.equal(serviceReaction({id:'x',name:'Chọn cảm xúc (unknown)',platform:'FB'}), null);
 });
+
+test('public reaction groups survive custom display names without exposing provider names',()=>{
+  const rows=['sad','like'].map(code=>({id:code,platform:'FB',name:'Custom '+code,reactionGroup:'family',reactionCode:code}));
+  const groups=groupReactionServices(rows);
+  assert.equal(groups.length,1);
+  assert.deepEqual(groups[0].variants.map(s=>s.id),['like','sad']);
+});

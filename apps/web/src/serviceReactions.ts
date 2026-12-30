@@ -10,13 +10,14 @@ export const REACTIONS = [
   { code: 'telegram-negative', emoji: '👎 💩 🤮', label: 'Nhóm đặc biệt' },
 ] as const;
 export type ReactionCode = typeof REACTIONS[number]['code'];
-type ReactionService = { id: string | number; name: string; providerName?: string; platform: string };
+type ReactionService = { reactionCode?: ReactionCode; reactionGroup?: string; id: string | number; name: string; providerName?: string; platform: string };
 const suffix = /\(\s*(like|love|care|haha|wow|sad|angry)\s*\)\s*$/i;
 const telegramReactionName = /telegram\s+cảm\s+xúc\s+tin\s+nhắn/i;
 
 // The provider exposes reactions as separate service IDs, not an add-order parameter.
 // Only group explicitly advertised variants; never infer support from a generic "like" name.
 export function serviceReaction(service: ReactionService): ReactionCode | null {
+  if (service.reactionCode) return service.reactionCode;
   const name = service.providerName ?? service.name;
   if (telegramReactionName.test(name)) {
     if (/\bsv\s*66\b|yêu\s*thích|cười|tym|pháo\s*hoa/i.test(name)) return 'telegram-positive';
@@ -28,6 +29,7 @@ export function serviceReaction(service: ReactionService): ReactionCode | null {
 
 function reactionFamilyName(service: ReactionService, reaction: ReactionCode | null) {
   if (reaction === 'telegram-positive' || reaction === 'telegram-negative') return 'telegram-cảm-xúc-tin-nhắn';
+  if (service.reactionGroup) return service.reactionGroup;
   return (service.providerName ?? service.name).replace(suffix, '').trim().toLowerCase();
 }
 
